@@ -30,7 +30,7 @@ import {
   Heart
 } from 'lucide-react';
 
-// 40+ Curated Major Global Cities for instant suggestions
+// Curated Major Global Cities for instant default suggestions
 const MAJOR_CITIES = [
   { city: 'Makkah', country: 'Saudi Arabia', flag: '🇸🇦', region: 'Middle East' },
   { city: 'Madinah', country: 'Saudi Arabia', flag: '🇸🇦', region: 'Middle East' },
@@ -196,6 +196,9 @@ export default function App() {
   // Navigation & View Mode: 'landing' or 'dashboard'
   const [currentView, setCurrentView] = useState('landing');
 
+  // Worldwide 250+ Countries & Capitals loaded dynamically from REST Countries API
+  const [worldwideCountries, setWorldwideCountries] = useState([]);
+
   // User Authentication State
   const [user, setUser] = useState({
     name: '',
@@ -233,6 +236,53 @@ export default function App() {
   // Live ticking state
   const [currentTime, setCurrentTime] = useState(new Date());
 
+  // Load all 250 countries & capitals on mount
+  useEffect(() => {
+    let isMounted = true;
+    async function loadWorldwideCountries() {
+      try {
+        const res = await fetch('https://restcountries.com/v3.1/all?fields=name,capital,latlng,flag');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (isMounted && Array.isArray(data)) {
+          const formatted = data
+            .filter(item => item.name?.common)
+            .map(item => {
+              const country = item.name.common;
+              const capital = (item.capital && item.capital.length > 0) ? item.capital[0] : country;
+              const hasCoords = item.latlng && item.latlng.length >= 2;
+              return {
+                city: capital,
+                country: country,
+                flag: item.flag || '🌍',
+                region: country,
+                coords: hasCoords ? { lat: item.latlng[0], lng: item.latlng[1] } : null
+              };
+            })
+            .sort((a, b) => a.country.localeCompare(b.country));
+          setWorldwideCountries(formatted);
+        }
+      } catch (err) {
+        console.warn('REST Countries API unreachable, fallback to default major cities:', err);
+      }
+    }
+    loadWorldwideCountries();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Merge major cities and worldwide countries for rich search autocomplete
+  const allLocations = useMemo(() => {
+    if (worldwideCountries.length === 0) return MAJOR_CITIES;
+    const majorCityKeys = new Set(MAJOR_CITIES.map(c => `${c.city.toLowerCase()}|${c.country.toLowerCase()}`));
+    const additional = worldwideCountries.filter(
+      c => !majorCityKeys.has(`${c.city.toLowerCase()}|${c.country.toLowerCase()}`) &&
+           !majorCityKeys.has(`${c.country.toLowerCase()}|${c.country.toLowerCase()}`)
+    );
+    return [...MAJOR_CITIES, ...additional];
+  }, [worldwideCountries]);
+
   // Close search suggestions on click outside
   useEffect(() => {
     function handleClickOutside(event) {
@@ -268,15 +318,26 @@ export default function App() {
           const cleanCountry = encodeURIComponent(selectedLocation.country.trim());
           url = `https://api.aladhan.com/v1/timingsByCity?city=${cleanCity}&country=${cleanCountry}&method=${method}`;
         } else {
-          // Fallback to timingsByAddress when only city is provided
           const cleanAddress = encodeURIComponent(selectedLocation.city.trim());
           url = `https://api.aladhan.com/v1/timingsByAddress?address=${cleanAddress}&method=${method}`;
         }
 
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error(`Location "${selectedLocation.city}" could not be resolved.`);
+        let response = await fetch(url);
+
+        // Seamless fallback to timingsByAddress if timingsByCity returned non-ok
+        if (!response.ok && selectedLocation.country) {
+          const fallbackAddress = encodeURIComponent(`${selectedLocation.city}, ${selectedLocation.country}`);
+          const fallbackUrl = `https://api.aladhan.com/v1/timingsByAddress?address=${fallbackAddress}&method=${method}`;
+          const fallbackRes = await fetch(fallbackUrl);
+          if (fallbackRes.ok) {
+            response = fallbackRes;
+          }
         }
+
+        if (!response.ok) {
+          throw new Error(`Location "${selectedLocation.displayName || selectedLocation.city}" could not be resolved.`);
+        }
+
         const json = await response.json();
         if (active && json.code === 200 && json.data) {
           setPrayerData(json.data);
@@ -330,24 +391,24 @@ export default function App() {
     );
   };
 
-  // Filtered City Suggestions
+  // Filtered City & Country Suggestions (supports 250+ countries)
   const filteredSuggestions = useMemo(() => {
     if (!searchQuery.trim()) {
-      return MAJOR_CITIES.slice(0, 10);
+      return allLocations.slice(0, 12);
     }
     const q = searchQuery.toLowerCase().trim();
-    return MAJOR_CITIES.filter(
+    return allLocations.filter(
       item => item.city.toLowerCase().includes(q) || item.country.toLowerCase().includes(q)
-    );
-  }, [searchQuery]);
+    ).slice(0, 30);
+  }, [searchQuery, allLocations]);
 
   // Execute Search for custom or selected city
   const handleSelectCity = (cityItem) => {
     setSelectedLocation({
       city: cityItem.city,
       country: cityItem.country,
-      displayName: `${cityItem.city}, ${cityItem.country}`,
-      coords: null
+      displayName: cityItem.city === cityItem.country ? cityItem.country : `${cityItem.city}, ${cityItem.country}`,
+      coords: cityItem.coords || null
     });
     setSearchQuery('');
     setIsSearchFocused(false);
@@ -358,6 +419,26 @@ export default function App() {
     const query = searchQuery.trim();
     if (!query) return;
 
+    setIsSearchFocused(false);
+    setSearchQuery('');
+
+    const qLower = query.toLowerCase();
+
+    // Check if query matches any known country or capital
+    const found = allLocations.find(
+      c => c.city.toLowerCase() === qLower || c.country.toLowerCase() === qLower || `${c.city}, ${c.country}`.toLowerCase() === qLower
+    );
+
+    if (found) {
+      setSelectedLocation({
+        city: found.city,
+        country: found.country,
+        displayName: found.city === found.country ? found.country : `${found.city}, ${found.country}`,
+        coords: found.coords || null
+      });
+      return;
+    }
+
     if (query.includes(',')) {
       const parts = query.split(',').map(s => s.trim());
       setSelectedLocation({
@@ -367,25 +448,13 @@ export default function App() {
         coords: null
       });
     } else {
-      const found = MAJOR_CITIES.find(c => c.city.toLowerCase() === query.toLowerCase());
-      if (found) {
-        setSelectedLocation({
-          city: found.city,
-          country: found.country,
-          displayName: `${found.city}, ${found.country}`,
-          coords: null
-        });
-      } else {
-        setSelectedLocation({
-          city: query,
-          country: '',
-          displayName: query,
-          coords: null
-        });
-      }
+      setSelectedLocation({
+        city: query,
+        country: '',
+        displayName: query,
+        coords: null
+      });
     }
-    setSearchQuery('');
-    setIsSearchFocused(false);
   };
 
   // Convert "HH:MM" (e.g. "05:18") to 12-hour format
@@ -425,8 +494,14 @@ export default function App() {
     }
 
     try {
-      const tzString = currentTime.toLocaleString('en-US', { timeZone: timezone });
-      const tzDate = new Date(tzString);
+      let tzDate;
+      try {
+        const tzString = currentTime.toLocaleString('en-US', { timeZone: timezone });
+        tzDate = new Date(tzString);
+      } catch {
+        tzDate = new Date();
+      }
+
       const curHour = tzDate.getHours();
       const curMin = tzDate.getMinutes();
       const curSec = tzDate.getSeconds();
@@ -504,8 +579,8 @@ export default function App() {
 
   // Calculate approximate Qibla bearing from coordinates
   const qiblaAngle = useMemo(() => {
-    const lat1 = (prayerData?.meta?.latitude || 21.4225) * (Math.PI / 180);
-    const lon1 = (prayerData?.meta?.longitude || 39.8262) * (Math.PI / 180);
+    const lat1 = (Number(prayerData?.meta?.latitude) || 21.4225) * (Math.PI / 180);
+    const lon1 = (Number(prayerData?.meta?.longitude) || 39.8262) * (Math.PI / 180);
     const lat2 = 21.4225 * (Math.PI / 180); // Kaaba Latitude
     const lon2 = 39.8262 * (Math.PI / 180); // Kaaba Longitude
 
@@ -622,7 +697,7 @@ export default function App() {
             </h1>
 
             <p className="mt-6 text-base sm:text-xl text-slate-200 max-w-2xl font-light leading-relaxed">
-              Global prayer timings, directional Qibla alignment, and authentic daily guidance crafted with astronomical precision and high-end aesthetic elegance.
+              Global prayer timings, directional Qibla alignment, and authentic daily guidance across 250+ countries crafted with astronomical precision and high-end aesthetic elegance.
             </p>
 
             {/* Hero CTAs */}
@@ -659,7 +734,7 @@ export default function App() {
                 Prayer Timings
               </h2>
               <p className="mt-2 text-sm text-slate-300 leading-relaxed font-light">
-                Accurate global Salah schedules, live ticking digital clocks, and dynamic countdowns for 40+ countries.
+                Accurate global Salah schedules, live ticking digital clocks, and dynamic countdowns covering all 250+ world countries and territories.
               </p>
               <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
                 <span>Open Timings</span>
@@ -734,9 +809,9 @@ export default function App() {
 
             <div className="p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-amber-400/30 transition-all">
               <Globe className="w-8 h-8 text-amber-400 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-2 font-serif">Worldwide IANA Timezones</h3>
+              <h3 className="text-xl font-bold text-white mb-2 font-serif">Worldwide 250+ Countries</h3>
               <p className="text-slate-300 text-sm leading-relaxed">
-                Live clocks accurate to the exact timezone of your chosen city with second-by-second countdown accuracy.
+                Instant autocomplete and timing calculations for all 250 countries and capitals via REST Countries and Aladhan APIs.
               </p>
             </div>
 
@@ -803,8 +878,8 @@ export default function App() {
 
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200 text-center">
                 <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#06281E] font-serif">40+</div>
-                  <div className="text-xs text-slate-500 font-medium mt-0.5">Global Cities Preset</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#06281E] font-serif">250+</div>
+                  <div className="text-xs text-slate-500 font-medium mt-0.5">Countries & Capitals</div>
                 </div>
                 <div>
                   <div className="text-2xl sm:text-3xl font-extrabold text-[#06281E] font-serif">5</div>
@@ -841,7 +916,7 @@ export default function App() {
             </div>
 
             <p className="text-xs text-slate-400 flex items-center gap-1">
-              Crafted with care for the global Muslim community • All times calculated via Aladhan API
+              Crafted by @Azka786-ui (QuantumLogicsLabs) for the global Muslim community • Powered by Aladhan & REST Countries APIs
             </p>
 
             <button
@@ -1167,7 +1242,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* 2. SMART SEARCH BAR WITH AUTO-SUGGESTIONS */}
+        {/* 2. SMART SEARCH BAR WITH AUTO-SUGGESTIONS (250+ COUNTRIES & CAPITALS) */}
         <section className="relative w-full z-30" ref={searchContainerRef}>
           <form onSubmit={handleCustomSearchSubmit} className="relative flex items-center">
             <div className="absolute left-4 text-slate-400 pointer-events-none flex items-center">
@@ -1178,7 +1253,7 @@ export default function App() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchFocused(true)}
-              placeholder="Search 40+ global cities or type any custom city (e.g., Doha, Cairo, Paris)..."
+              placeholder="Search 250+ worldwide countries, capitals or any city (e.g. China, Brazil, Tokyo)..."
               className="w-full pl-12 pr-28 py-3.5 sm:py-4 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 hover:border-emerald-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 text-slate-800 placeholder-slate-400 text-sm sm:text-base font-medium shadow-sm transition-all duration-200"
             />
             {searchQuery && (
@@ -1202,7 +1277,7 @@ export default function App() {
           {isSearchFocused && (
             <div className="absolute left-0 right-0 mt-2 bg-white/95 backdrop-blur-lg border border-slate-200 rounded-2xl shadow-xl overflow-hidden max-h-80 overflow-y-auto custom-scrollbar z-50 animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="p-2 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <span>{searchQuery ? 'Matching Cities' : 'Suggested Major Cities'}</span>
+                <span>{searchQuery ? `Matching Global Locations` : `Major Cities & Countries`}</span>
                 <span>{filteredSuggestions.length} found</span>
               </div>
               {filteredSuggestions.length > 0 ? (
@@ -1218,10 +1293,10 @@ export default function App() {
                         <span className="text-xl">{item.flag}</span>
                         <div>
                           <p className="text-sm font-semibold text-slate-800 group-hover:text-emerald-700">
-                            {item.city}
+                            {item.city === item.country ? item.country : `${item.city}, ${item.country}`}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {item.country} • <span className="text-slate-400">{item.region}</span>
+                            {item.country} • <span className="text-slate-400">{item.city}</span>
                           </p>
                         </div>
                       </div>
@@ -1233,9 +1308,9 @@ export default function App() {
                 </div>
               ) : (
                 <div className="p-6 text-center text-slate-500 text-sm">
-                  <p>No preset match for "{searchQuery}".</p>
+                  <p>Searching for "{searchQuery}"...</p>
                   <p className="text-xs text-slate-400 mt-1">
-                    Press <span className="font-semibold text-emerald-600">Enter</span> to query Aladhan API directly for this location.
+                    Press <span className="font-semibold text-emerald-600">Enter</span> to query Aladhan Global Astronomical Database directly.
                   </p>
                 </div>
               )}
@@ -1529,7 +1604,7 @@ export default function App() {
           </div>
 
           <p className="text-center sm:text-right">
-            Calculated via Aladhan Astronomical API • Verified against international fiqh standards
+            Calculated via Aladhan & REST Countries APIs • Verified against international fiqh standards
           </p>
         </div>
       </footer>
