@@ -33,14 +33,56 @@ import {
   Menu
 } from 'lucide-react';
 
-// Curated Major Global Cities for quick default recommendations
+// Curated Major Global Cities for quick default recommendations & visual showcase
 const POPULAR_CITIES = [
-  { city: 'Makkah', country: 'Saudi Arabia', flag: '🇸🇦', timezone: 'Asia/Riyadh' },
-  { city: 'Madinah', country: 'Saudi Arabia', flag: '🇸🇦', timezone: 'Asia/Riyadh' },
-  { city: 'Islamabad', country: 'Pakistan', flag: '🇵🇰', timezone: 'Asia/Karachi' },
-  { city: 'London', country: 'United Kingdom', flag: '🇬🇧', timezone: 'Europe/London' },
-  { city: 'Istanbul', country: 'Turkey', flag: '🇹🇷', timezone: 'Europe/Istanbul' },
-  { city: 'Tokyo', country: 'Japan', flag: '🇯🇵', timezone: 'Asia/Tokyo' },
+  {
+    city: 'Makkah',
+    country: 'Saudi Arabia',
+    flag: '🇸🇦',
+    timezone: 'Asia/Riyadh',
+    image: '/assets/city-makkah.jpg',
+    landmark: 'Masjid al-Haram & The Holy Kaaba'
+  },
+  {
+    city: 'Madinah',
+    country: 'Saudi Arabia',
+    flag: '🇸🇦',
+    timezone: 'Asia/Riyadh',
+    image: '/assets/city-madinah.jpg',
+    landmark: 'Al-Masjid an-Nabawi & Green Dome'
+  },
+  {
+    city: 'Islamabad',
+    country: 'Pakistan',
+    flag: '🇵🇰',
+    timezone: 'Asia/Karachi',
+    image: '/assets/city-islamabad.jpg',
+    landmark: 'Faisal Mosque & Margalla Hills'
+  },
+  {
+    city: 'London',
+    country: 'United Kingdom',
+    flag: '🇬🇧',
+    timezone: 'Europe/London',
+    image: '/assets/city-london.jpg',
+    landmark: 'London Central Mosque & Regent\'s Park'
+  },
+  {
+    city: 'Istanbul',
+    country: 'Turkey',
+    flag: '🇹🇷',
+    timezone: 'Europe/Istanbul',
+    image: '/assets/city-istanbul.jpg',
+    landmark: 'Sultanahmet & Historic Minarets'
+  },
+  {
+    city: 'Tokyo',
+    country: 'Japan',
+    flag: '🇯🇵',
+    timezone: 'Asia/Tokyo',
+    image: '/assets/city-tokyo.jpg',
+    landmark: 'Tokyo Camii Ottoman Heritage'
+  },
 ];
 
 // Calculation methods supported by Aladhan API
@@ -813,22 +855,25 @@ export default function App() {
         {/* ============================================================ */}
         {/* HERO SECTION: CINEMATIC ARCHITECTURAL COMPOSITION */}
         {/* ============================================================ */}
-        <section id="hero" className="relative min-h-[92vh] flex flex-col justify-center items-center px-4 sm:px-6 pt-32 pb-20 overflow-hidden bg-forest-900">
-          {/* High-Resolution Islamic Architectural Backdrop */}
+        <section id="hero" className="relative min-h-[94vh] flex flex-col justify-center items-center px-4 sm:px-6 pt-32 pb-20 overflow-hidden bg-forest-900">
+          {/* High-Resolution Islamic Architectural Backdrop with Subtle Motion */}
           <div
             className="absolute inset-0 -z-20 bg-cover bg-center filter brightness-95 animate-ken-burns transition-transform duration-1000"
             style={{
-              backgroundImage: `url('https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=2000&q=85')`,
+              backgroundImage: `url('/assets/hero-architecture.jpg')`,
             }}
           />
 
-          {/* Calm, Dignified Gradient Overlay */}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-900 via-forest/80 to-forest-900/85 backdrop-blur-[1.5px]" />
+          {/* Calm, Dignified Emerald Gradient Overlay */}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-900/80 to-forest-950/85 backdrop-blur-[1px]" />
+
+          {/* Subtle Golden Ambient Floating Dust Particles */}
+          <div className="absolute inset-0 -z-10 bg-islamic-pattern opacity-15 pointer-events-none" />
 
           {/* Hero Main Content */}
           <div className="max-w-4xl mx-auto text-center relative z-10 flex flex-col items-center">
             {/* Architectural Label */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest-800/80 border border-gold/30 text-gold text-xs sm:text-sm font-semibold tracking-wide mb-8 shadow-subtle">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest-800/80 backdrop-blur-md border border-gold/30 text-gold text-xs sm:text-sm font-semibold tracking-wide mb-8 shadow-subtle">
               <Sparkles className="w-4 h-4 text-gold" />
               <span>SPATIAL & CELESTIAL SALAH INTELLIGENCE</span>
             </div>
@@ -850,7 +895,7 @@ export default function App() {
                 onClick={() => setCurrentView('dashboard')}
                 className="px-8 py-4 rounded-2xl bg-gold hover:bg-gold-light text-forest font-bold text-sm sm:text-base tracking-wide shadow-gold-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2.5 active:scale-95"
               >
-                <span>Launch Live Dashboard</span>
+                <span>Open Prayer Times</span>
                 <ArrowRight className="w-5 h-5 text-forest" />
               </button>
 
@@ -859,7 +904,7 @@ export default function App() {
                 className="px-7 py-4 rounded-2xl bg-forest-800/85 hover:bg-forest-700/90 border border-gold/25 text-ivory font-semibold text-sm sm:text-base shadow-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2"
               >
                 <Globe className="w-4 h-4 text-gold" />
-                <span>Explore World Timings</span>
+                <span>Explore Global Cities</span>
               </a>
             </div>
           </div>
@@ -932,19 +977,19 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: WORLD PRAYER TIMINGS PREVIEW */}
+        {/* SECTION: WORLD PRAYER TIMINGS (GLOBAL PHOTOGRAPHY SHOWCASE) */}
         {/* ============================================================ */}
         <section id="world-timings" className="py-24 px-4 sm:px-6 max-w-7xl mx-auto w-full">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
             <div>
               <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
-                GLOBAL SYNCHRONIZATION
+                GLOBAL PHOTOGRAPHIC SHOWCASE
               </span>
               <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory mt-4">
                 Prayer Times Around the World
               </h2>
               <p className="mt-2 text-ivory/70 text-sm sm:text-base font-light max-w-xl">
-                Experience instantaneous prayer calculations across diverse IANA timezones and sovereign jurisdictions.
+                Experience instantaneous prayer calculations across diverse IANA timezones and sacred architectural landmarks.
               </p>
             </div>
 
@@ -957,6 +1002,7 @@ export default function App() {
             </button>
           </div>
 
+          {/* 6 High-End Photographic City Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {POPULAR_CITIES.map((item) => {
               // Calculate current local time in that timezone
@@ -975,42 +1021,61 @@ export default function App() {
               return (
                 <div
                   key={item.city}
-                  className="p-6 rounded-3xl bg-forest-800/60 border border-white/10 hover:border-gold/40 shadow-subtle hover:shadow-elevated transition-all flex flex-col justify-between"
+                  className="group relative h-80 sm:h-96 rounded-3xl overflow-hidden border border-white/15 hover:border-gold/60 shadow-elevated transition-all duration-500 flex flex-col justify-between p-6 sm:p-7"
                 >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xl">{item.flag}</span>
-                        <h4 className="text-xl font-bold font-serif text-ivory">{item.city}</h4>
-                      </div>
-                      <p className="text-xs text-ivory/60 mt-0.5">{item.country}</p>
+                  {/* High-Resolution City/Landmark Background with Zoom on Hover */}
+                  <img
+                    src={item.image}
+                    alt={`${item.city}, ${item.country} - ${item.landmark}`}
+                    className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-700 ease-out"
+                    loading="lazy"
+                  />
+
+                  {/* Cinematic Gradient Scrim Overlay for Crystal Readability */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-900/75 to-forest-900/30 group-hover:via-forest-900/65 transition-colors duration-500" />
+
+                  {/* Card Top: Country Flag, Country & Timezone Clock */}
+                  <div className="relative z-10 flex items-start justify-between">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-forest-900/80 backdrop-blur-md border border-white/15 text-xs">
+                      <span className="text-lg">{item.flag}</span>
+                      <span className="text-ivory font-medium">{item.country}</span>
                     </div>
 
-                    <div className="text-right">
+                    <div className="px-3 py-1 rounded-xl bg-forest-900/85 backdrop-blur-md border border-gold/30 text-right">
                       <span className="text-xs text-gold font-mono font-bold block">{cityTimeStr}</span>
-                      <span className="text-[10px] text-sage tracking-wider uppercase">Local Time</span>
+                      <span className="text-[9px] text-sage tracking-widest uppercase block">Live Local</span>
                     </div>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-ivory/75">
-                    <span>{item.timezone}</span>
-                    <button
-                      onClick={() => {
-                        setSelectedLocation({
-                          city: item.city,
-                          country: item.country,
-                          displayName: `${item.city}, ${item.country}`,
-                          coords: null,
-                          isCapitalNotice: false,
-                          representedCountry: item.country
-                        });
-                        setCurrentView('dashboard');
-                      }}
-                      className="text-gold font-semibold hover:underline flex items-center gap-1"
-                    >
-                      <span>View Schedule</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                  {/* Card Bottom: Landmark, City Name, Action Button */}
+                  <div className="relative z-10 pt-6">
+                    <span className="text-[11px] font-semibold text-gold tracking-wide uppercase block mb-1">
+                      {item.landmark}
+                    </span>
+                    <h3 className="text-2xl sm:text-3xl font-bold font-serif text-ivory tracking-tight">
+                      {item.city}
+                    </h3>
+
+                    <div className="mt-4 pt-4 border-t border-white/15 flex items-center justify-between">
+                      <span className="text-xs text-ivory/60 font-mono">{item.timezone}</span>
+                      <button
+                        onClick={() => {
+                          setSelectedLocation({
+                            city: item.city,
+                            country: item.country,
+                            displayName: `${item.city}, ${item.country}`,
+                            coords: null,
+                            isCapitalNotice: false,
+                            representedCountry: item.country
+                          });
+                          setCurrentView('dashboard');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-gold/90 hover:bg-gold text-forest text-xs font-bold transition-all flex items-center gap-1.5 shadow-gold-subtle group-hover:translate-x-0.5"
+                      >
+                        <span>View Timings</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-forest" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -1019,111 +1084,138 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: PRECISION & FIQH METHODOLOGIES */}
+        {/* SECTION: PRECISION & FIQH METHODOLOGIES (EDITORIAL SPREAD) */}
         {/* ============================================================ */}
-        <section id="precision" className="py-24 px-4 sm:px-6 bg-forest-900 border-y border-white/10">
+        <section id="precision" className="py-24 px-4 sm:px-6 bg-forest-900 border-y border-white/10 relative overflow-hidden">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-5 space-y-6">
-              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
-                THEOLOGICAL ACCURACY
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory leading-tight">
-                Architected for Fiqh Rigor
-              </h2>
-              <p className="text-ivory/75 text-base leading-relaxed font-light">
-                Unlike generic prayer clocks that confuse solar angle conventions with shadow-ratio rulings, Meeqat.io treats <strong>Calculation Methodologies</strong> and <strong>Asr Juristic Schools</strong> as independent parameters.
-              </p>
+            {/* Left Column: High-Resolution Photographic Showcase (Astrolabe & Geometry) */}
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="relative w-full max-w-md aspect-[4/5] rounded-[2.5rem] overflow-hidden border-2 border-gold/30 shadow-elevated group">
+                <img
+                  src="/assets/precision-astrolabe.jpg"
+                  alt="Traditional Islamic brass astrolabe on an observatory parapet overlooking the solar horizon at sunset"
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-900/40 to-transparent" />
 
-              <div className="space-y-4 pt-2">
-                <div className="p-4 rounded-2xl bg-forest-800/70 border border-white/10">
-                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
-                    <SlidersHorizontal className="w-4 h-4" />
-                    <span>5 International Solar Conventions</span>
+                {/* Floating Architectural Badge */}
+                <div className="absolute bottom-6 left-6 right-6 p-5 rounded-2xl bg-forest-900/90 backdrop-blur-md border border-gold/30 text-ivory">
+                  <div className="flex items-center gap-2 text-gold text-xs font-bold tracking-widest uppercase mb-1">
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>CELESTIAL TRIGONOMETRY</span>
                   </div>
-                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
-                    Umm al-Qura (Makkah), University of Karachi, ISNA (North America), Muslim World League (MWL), and Egyptian General Authority of Survey.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-forest-800/70 border border-white/10">
-                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
-                    <Scale className="w-4 h-4" />
-                    <span>Independent Asr Shadow Rules</span>
-                  </div>
-                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
-                    Toggle freely between Shafi/Maliki/Hanbali standard (1x shadow length) and Hanafi ruling (2x shadow length).
+                  <h4 className="text-lg font-serif font-bold text-ivory">Solar Horizon Calculations</h4>
+                  <p className="text-xs text-ivory/75 mt-1 leading-relaxed">
+                    Centuries of Islamic astronomical scholarship calculate twilight angles (18° & 19.5°) and seasonal shadow projections.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Visual Graphic: Classical Solar Curve & Prayer Times */}
-            <div className="lg:col-span-7 flex justify-center">
-              <div className="w-full max-w-lg p-6 sm:p-8 rounded-3xl bg-forest-800/80 border border-gold/25 shadow-elevated">
-                <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                  <div className="flex items-center gap-2.5">
-                    <Compass className="w-5 h-5 text-gold" />
-                    <span className="font-serif font-bold text-ivory">Astronomical Salah Cycle</span>
+            {/* Right Column: Explanatory Content */}
+            <div className="lg:col-span-7 space-y-6">
+              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+                ASTRONOMICAL SCIENCE & FIQH
+              </span>
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory leading-tight">
+                Harmonizing Celestial Mechanics with Sacred Jurisprudence
+              </h2>
+              <p className="text-ivory/80 text-base leading-relaxed font-light">
+                Unlike generic prayer clocks that confuse solar angle conventions with shadow-ratio rulings, Meeqat.io treats <strong>Calculation Methodologies</strong> and <strong>Asr Juristic Schools</strong> as strictly independent, mathematically validated parameters.
+              </p>
+
+              <div className="space-y-4 pt-2">
+                <div className="p-5 rounded-2xl bg-forest-800/80 border border-white/10 hover:border-gold/30 transition-all">
+                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
+                    <SlidersHorizontal className="w-4 h-4" />
+                    <span>5 International Solar Conventions</span>
                   </div>
-                  <span className="text-[11px] font-mono text-gold px-2 py-0.5 rounded bg-forest-900 border border-gold/30">
-                    Live Engine
-                  </span>
+                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
+                    Umm al-Qura University (Makkah), University of Karachi, ISNA (North America), Muslim World League (MWL), and Egyptian General Authority of Survey.
+                  </p>
                 </div>
 
-                <div className="py-6 grid grid-cols-5 gap-2 text-center">
-                  {PRAYER_DETAILS.map(p => {
-                    const IconComp = p.icon;
-                    return (
-                      <div key={p.key} className="p-3 rounded-2xl bg-forest-900/60 border border-white/5 flex flex-col items-center">
-                        <IconComp className="w-5 h-5 text-gold mb-2" />
-                        <span className="text-xs font-bold text-ivory">{p.name}</span>
-                        <span className="text-[10px] text-sage mt-0.5">{p.arabic}</span>
-                      </div>
-                    );
-                  })}
+                <div className="p-5 rounded-2xl bg-forest-800/80 border border-white/10 hover:border-gold/30 transition-all">
+                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
+                    <Scale className="w-4 h-4" />
+                    <span>Independent Asr Shadow Rules</span>
+                  </div>
+                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
+                    Toggle freely between Shafi/Maliki/Hanbali standard (1x shadow length) and Hanafi ruling (2x shadow length) with real-time recalculation.
+                  </p>
                 </div>
 
-                <p className="text-xs text-ivory/60 text-center font-light leading-relaxed">
-                  Calculated using spherical trigonometry based on the sun's depression angle below the horizon and the observer's geographic coordinates.
-                </p>
+                {/* 5-Prayer Astronomical Cycle Mini Widget */}
+                <div className="p-5 rounded-2xl bg-forest-800/50 border border-gold/20">
+                  <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
+                    <span className="text-xs font-bold text-gold uppercase tracking-wider">FIVE APPOINTED INTERVALS</span>
+                    <span className="text-[10px] font-mono text-sage">Aladhan v1 Core</span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-2 text-center">
+                    {PRAYER_DETAILS.map(p => {
+                      const IconComp = p.icon;
+                      return (
+                        <div key={p.key} className="p-2.5 rounded-xl bg-forest-900/70 border border-white/5 flex flex-col items-center">
+                          <IconComp className="w-4 h-4 text-gold mb-1" />
+                          <span className="text-xs font-bold text-ivory">{p.name}</span>
+                          <span className="text-[10px] text-sage mt-0.5">{p.arabic}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: QIBLA & SACRED DIRECTION */}
+        {/* SECTION: QIBLA & SACRED DIRECTION (PHOTOGRAPHIC EXPERIENCE) */}
         {/* ============================================================ */}
         <section id="qibla" className="py-24 px-4 sm:px-6 max-w-7xl mx-auto w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Visual Architectural Frame with Compass */}
+            {/* Visual Photographic Frame with Real Calculated Bearing */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-sm aspect-[4/5] p-3 rounded-[2.5rem] bg-gradient-to-tr from-forest-900 via-forest-800 to-gold/30 shadow-elevated border border-gold/30">
-                <div className="w-full h-full rounded-[2rem] bg-forest-900 border border-gold/30 p-6 flex flex-col justify-between items-center text-center relative overflow-hidden">
-                  <div className="mt-4">
-                    <span className="text-[11px] uppercase tracking-widest font-bold text-gold">Sacred Alignment</span>
-                    <h3 className="text-2xl font-serif font-bold text-ivory mt-1">Direct to the Kaaba</h3>
+              <div className="relative w-full max-w-sm aspect-[4/5] rounded-[2.5rem] overflow-hidden border border-gold/40 shadow-elevated group">
+                {/* High-Resolution Kaaba Background */}
+                <img
+                  src="/assets/qibla-kaaba.jpg"
+                  alt="The Holy Kaaba in Makkah al-Mukarramah"
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-900/60 to-forest-900/30" />
+
+                {/* Compass & Bearing Glass Card Overlay */}
+                <div className="absolute inset-0 p-6 flex flex-col justify-between items-center text-center relative z-10">
+                  <div className="mt-2">
+                    <span className="text-[11px] uppercase tracking-widest font-bold text-gold px-3 py-1 rounded-full bg-forest-900/80 backdrop-blur-md border border-gold/30 inline-block">
+                      Sacred Orientation
+                    </span>
+                    <h3 className="text-2xl font-serif font-bold text-ivory mt-2">Direct to the Kaaba</h3>
+                    <p className="text-[11px] text-ivory/70 font-mono mt-0.5">21.4225° N, 39.8262° E</p>
                   </div>
 
                   {/* Compass Display */}
-                  <div className="relative w-40 h-40 flex items-center justify-center rounded-full border-2 border-gold/30 bg-forest-800/50 shadow-inner">
-                    <div className="absolute top-2 text-[10px] font-bold text-gold">N</div>
-                    <div className="absolute bottom-2 text-[10px] font-bold text-ivory/50">S</div>
-                    <div className="absolute left-2 text-[10px] font-bold text-ivory/50">W</div>
-                    <div className="absolute right-2 text-[10px] font-bold text-ivory/50">E</div>
+                  <div className="relative w-44 h-44 flex items-center justify-center rounded-full border-2 border-gold/40 bg-forest-900/85 backdrop-blur-md shadow-2xl">
+                    <div className="absolute top-2 text-[11px] font-bold text-gold">N</div>
+                    <div className="absolute bottom-2 text-[11px] font-bold text-ivory/50">S</div>
+                    <div className="absolute left-2 text-[11px] font-bold text-ivory/50">W</div>
+                    <div className="absolute right-2 text-[11px] font-bold text-ivory/50">E</div>
 
                     <div
-                      className="w-1 h-28 bg-transparent relative flex flex-col justify-between items-center transition-transform duration-700 ease-out"
+                      className="w-1.5 h-32 bg-transparent relative flex flex-col justify-between items-center transition-transform duration-700 ease-out"
                       style={{ transform: `rotate(${qiblaAngle}deg)` }}
                     >
-                      <div className="w-2.5 h-12 bg-gradient-to-t from-gold-dark to-gold rounded-full shadow-md shadow-gold/40" />
-                      <div className="w-2 h-12 bg-sage rounded-full opacity-50" />
+                      <div className="w-3 h-14 bg-gradient-to-t from-gold-dark to-gold rounded-full shadow-lg shadow-gold/50" />
+                      <div className="w-2.5 h-14 bg-sage rounded-full opacity-60" />
                     </div>
-                    <div className="w-3.5 h-3.5 rounded-full bg-gold border-2 border-forest-900 z-10" />
+                    <div className="w-4 h-4 rounded-full bg-gold border-2 border-forest-900 z-10" />
                   </div>
 
-                  <div className="mb-2">
-                    <span className="text-xs text-ivory/70">Bearing from {selectedLocation.city}:</span>
+                  <div className="mb-2 px-4 py-2 rounded-xl bg-forest-900/85 backdrop-blur-md border border-white/10 w-full">
+                    <span className="text-xs text-ivory/70 block">Bearing from {selectedLocation.city}:</span>
                     <p className="text-xl font-bold font-mono text-gold mt-0.5">{qiblaAngle}° True North</p>
                   </div>
                 </div>
@@ -1145,7 +1237,7 @@ export default function App() {
               <div className="pt-2 flex flex-wrap gap-4">
                 <button
                   onClick={() => setIsQiblaModalOpen(true)}
-                  className="px-6 py-3.5 rounded-2xl bg-gold hover:bg-gold-light text-forest font-bold text-sm tracking-wide shadow-gold-subtle transition-all flex items-center gap-2"
+                  className="px-7 py-3.5 rounded-2xl bg-gold hover:bg-gold-light text-forest font-bold text-sm tracking-wide shadow-gold-subtle transition-all flex items-center gap-2"
                 >
                   <Compass className="w-4 h-4 text-forest" />
                   <span>Open Full Qibla Tool</span>
@@ -1156,11 +1248,32 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: DAILY DUAS & SACRED REMINDERS */}
+        {/* SECTION: DAILY DUAS & SACRED REMINDERS (EDITORIAL SANCTUARY) */}
         {/* ============================================================ */}
-        <section id="duas" className="py-24 px-4 sm:px-6 bg-forest-900 border-t border-white/10">
+        <section id="duas" className="py-24 px-4 sm:px-6 bg-forest-900 border-t border-white/10 relative overflow-hidden">
           <div className="max-w-7xl mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-16">
+            {/* Illuminated Quran Banner */}
+            <div className="relative rounded-3xl overflow-hidden mb-16 border border-gold/30 shadow-elevated">
+              <img
+                src="/assets/duas-quran.jpg"
+                alt="Holy Quran Manuscript with Gold Leaf Calligraphy"
+                className="w-full h-56 sm:h-72 object-cover object-center filter brightness-90"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-forest-950 via-forest-900/80 to-transparent flex flex-col justify-center p-6 sm:p-12">
+                <span className="text-xs font-bold tracking-widest uppercase text-gold mb-2 block">
+                  SACRED INVOCATION
+                </span>
+                <h3 className="text-2xl sm:text-4xl font-serif font-bold text-ivory max-w-xl leading-tight">
+                  "And your Lord says: Call upon Me, I will respond to you."
+                </h3>
+                <p className="text-xs sm:text-sm text-sage mt-2 font-sans tracking-wide">
+                  — Surah Ghafir (40:60)
+                </p>
+              </div>
+            </div>
+
+            <div className="text-center max-w-2xl mx-auto mb-12">
               <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
                 SPIRITUAL MINDFULNESS
               </span>
@@ -1176,27 +1289,32 @@ export default function App() {
               {CURATED_DUAS.map((dua, idx) => (
                 <div
                   key={idx}
-                  className="p-7 rounded-3xl bg-forest-800/70 border border-white/10 hover:border-gold/30 shadow-subtle flex flex-col justify-between"
+                  className="p-8 rounded-3xl bg-forest-800/80 border border-white/10 hover:border-gold/40 shadow-subtle flex flex-col justify-between transition-all duration-300 hover:-translate-y-1"
                 >
                   <div>
-                    <span className="text-[11px] font-bold text-gold uppercase tracking-wider block mb-3">
-                      {dua.title}
-                    </span>
-                    <p className="text-lg text-right font-serif font-bold text-ivory leading-loose mb-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-[11px] font-bold text-gold uppercase tracking-wider">
+                        {dua.title}
+                      </span>
+                      <span className="text-[10px] text-sage px-2.5 py-0.5 rounded-full bg-forest-900 border border-white/10">
+                        {dua.category}
+                      </span>
+                    </div>
+                    <p className="text-xl text-right font-serif font-bold text-ivory leading-loose mb-5">
                       {dua.arabic}
                     </p>
                   </div>
-                  <p className="text-xs text-ivory/75 font-light leading-relaxed pt-3 border-t border-white/10">
+                  <p className="text-xs text-ivory/75 font-light leading-relaxed pt-4 border-t border-white/10">
                     "{dua.translation}"
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-10 text-center">
+            <div className="mt-12 text-center">
               <button
                 onClick={() => setIsDuaModalOpen(true)}
-                className="px-6 py-3 rounded-xl border border-gold/30 hover:bg-gold/10 text-gold text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2"
+                className="px-7 py-3.5 rounded-xl border border-gold/30 hover:bg-gold/10 text-gold text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 shadow-subtle"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>View Full Duas Library</span>
@@ -1206,7 +1324,7 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: ABOUT MEEQAT (WARM IVORY EDITORIAL CONTRAST) */}
+        {/* SECTION: ABOUT MEEQAT (EDITORIAL ARCHITECTURAL MAGAZINE) */}
         {/* ============================================================ */}
         <section id="about" className="bg-ivory text-forest py-24 px-4 sm:px-6 relative">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
@@ -1252,29 +1370,31 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right: Architectural Tile Frame */}
+            {/* Right: Architectural Photographic Frame */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-md aspect-[3/4] p-3 rounded-[3rem] bg-gradient-to-tr from-forest via-emeraldDark to-gold/40 shadow-2xl">
-                <div className="w-full h-full rounded-[2.5rem] bg-forest border-2 border-gold/40 p-6 sm:p-8 flex flex-col justify-between items-center text-center text-ivory">
-                  <div className="mt-4">
-                    <div className="w-14 h-14 rounded-2xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold mx-auto mb-4">
-                      <Compass className="w-7 h-7 stroke-[2.2]" />
+              <div className="relative w-full max-w-md aspect-[3/4] rounded-[2.5rem] overflow-hidden border-2 border-forest/20 shadow-2xl group">
+                <img
+                  src="/assets/about-arches.jpg"
+                  alt="Classical Islamic Arches with Natural Light and Shadow"
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-900/40 to-transparent" />
+
+                <div className="absolute inset-0 p-8 flex flex-col justify-between text-ivory relative z-10">
+                  <div className="mt-2">
+                    <div className="w-12 h-12 rounded-2xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold mb-3">
+                      <Compass className="w-6 h-6 stroke-[2.2]" />
                     </div>
-                    <span className="text-xs uppercase tracking-widest font-bold text-gold">The Holy Sanctuary</span>
-                    <h3 className="text-2xl font-serif font-bold text-ivory mt-1">Makkah Al-Mukarramah</h3>
+                    <span className="text-xs uppercase tracking-widest font-bold text-gold">The Ordained Boundary</span>
+                    <h3 className="text-2xl font-serif font-bold text-ivory mt-1">The Essence of Meeqat</h3>
                   </div>
 
-                  <div className="py-6 border-y border-gold/20 text-ivory/85 text-sm space-y-2">
-                    <p className="font-serif italic text-lg text-gold">
+                  <div className="py-4 border-t border-white/20 text-ivory/90 text-sm space-y-2">
+                    <p className="font-serif italic text-base text-gold">
                       "Indeed, prayer has been decreed upon the believers at specified times."
                     </p>
                     <p className="text-xs text-ivory/60 font-sans tracking-wide">— Surah An-Nisa (4:103)</p>
-                  </div>
-
-                  <div className="mb-2">
-                    <span className="inline-block px-4 py-1 rounded-full bg-gold text-forest text-xs font-bold tracking-wider">
-                      PRIMARY MEQAT
-                    </span>
                   </div>
                 </div>
               </div>
@@ -1331,7 +1451,7 @@ export default function App() {
               {/* Left Side: Architectural Imagery & Sacred Reminder */}
               <div className="hidden md:flex md:col-span-5 relative flex-col justify-between p-8 bg-cover bg-center overflow-hidden"
                 style={{
-                  backgroundImage: `url('https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1200&q=85')`
+                  backgroundImage: `url('/assets/about-arches.jpg')`
                 }}
               >
                 <div className="absolute inset-0 bg-gradient-to-t from-forest-900 via-forest/80 to-forest-900/90 -z-10" />

@@ -159,19 +159,32 @@ Meeqat.io strictly separates the astronomical calculation convention from the As
 ```text
 Meeqat.io/
 ├── public/                 # Static assets & routing rules
+│   ├── assets/             # Curated, high-resolution Islamic architectural photography
+│   │   ├── hero-architecture.jpg   # Mosque courtyard at twilight with ambient lighting
+│   │   ├── city-makkah.jpg         # The Holy Kaaba & Masjid al-Haram
+│   │   ├── city-madinah.jpg        # Al-Masjid an-Nabawi with iconic Green Dome & minarets
+│   │   ├── city-islamabad.jpg      # Faisal Mosque white tent architecture against Margalla Hills
+│   │   ├── city-london.jpg         # London historic skyline & Islamic cultural heritage
+│   │   ├── city-istanbul.jpg       # Blue Mosque & Sultanahmet monumental domes
+│   │   ├── city-tokyo.jpg          # Tokyo Camii Ottoman-style minarets & skyline
+│   │   ├── precision-astrolabe.jpg # Traditional Islamic brass astrolabe at golden sunset solar horizon
+│   │   ├── qibla-kaaba.jpg         # Sacred Kaaba orientation & golden calligraphy door
+│   │   ├── duas-quran.jpg          # Illuminated Holy Quran calligraphy manuscript
+│   │   └── about-arches.jpg        # Classical Islamic arches, marble pillars & daylight
 │   ├── favicon.svg         # SVG brand compass icon
 │   ├── icons.svg           # Brand iconography
 │   └── _redirects          # Netlify SPA routing fallback rule
 ├── qa-screenshots/         # Verified end-to-end browser QA screenshots
-│   ├── 01-landing-hero.png
-│   ├── 02-landing-middle.png
-│   ├── 03-landing-footer.png
-│   ├── 04-signin-modal.png
-│   ├── 05-dashboard-full.png
-│   ├── 06-mobile-dashboard.png
-│   ├── 07-mobile-landing.png
-│   ├── 08-mobile-menu-open.png
-│   └── qa-results.json
+│   ├── 01-cinematic-hero.png       # Cinematic architectural hero with ambient particles & CTAs
+│   ├── 02-world-timings.png        # 6 global city photographic cards with live timezone clocks
+│   ├── 03-astronomical-precision.png # Astrolabe photography, Fiqh angles & interactive solar cycle
+│   ├── 04-qibla-section.png        # Kaaba architectural photography & real-time compass bearing
+│   ├── 05-daily-duas.png           # Illuminated Quran manuscript banner & curated prayer cards
+│   ├── 06-about-meeqat.png         # Editorial asymmetric layout with arches photography & credits
+│   ├── 07-mobile-homepage.png      # Mobile responsive 390px viewport verification
+│   ├── 04-signin-modal.png         # Split-screen luxury authentication modal
+│   ├── 05-dashboard-full.png       # Complete interactive prayer timings dashboard
+│   └── qa-results.json             # Automated QA test run results
 ├── src/
 │   ├── data/
 │   │   └── countries.json  # Comprehensive ISO dataset of 250+ countries & capitals
@@ -195,13 +208,17 @@ Meeqat.io/
 
 The application was validated via automated headless Chrome runs across desktop, tablet, and mobile breakpoints:
 
-| View | Screenshot Preview | Description |
+| View | Screenshot Asset | Visual Characteristics & Verified Features |
 | :--- | :--- | :--- |
-| **Desktop Hero** | `qa-screenshots/01-landing-hero.png` | Architectural courtyard background, serif typography & floating highlight pills |
-| **Sign-In Modal** | `qa-screenshots/04-signin-modal.png` | Luxury split-screen authentication with Quranic quote and personalization |
-| **Main Dashboard** | `qa-screenshots/05-dashboard-full.png` | 3-column status banner, live IANA clock, next-prayer countdown & 5 prayer cards |
-| **Mobile Experience** | `qa-screenshots/06-mobile-dashboard.png` | Stacked responsive layout at 390px viewport with zero horizontal overflow |
-| **Mobile Navigation** | `qa-screenshots/08-mobile-menu-open.png` | Full-screen drawer menu for fast access to all platform sections |
+| **Cinematic Hero** | `qa-screenshots/01-cinematic-hero.png` | Atmospheric mosque courtyard photography, golden ambient particles, dual CTAs (*"Open Prayer Times"*, *"Explore Global Cities"*), and hero feature badges |
+| **World Prayer Times** | `qa-screenshots/02-world-timings.png` | 6 photographic landmark cards (Makkah, Madinah, Islamabad, London, Istanbul, Tokyo) with live IANA timezone clocks and one-click launch |
+| **Astronomical Precision** | `qa-screenshots/03-astronomical-precision.png` | Traditional brass astrolabe photography frame, solar zenith angle explanation (18° Fajr / 17.5° Isha), Hanafi vs Shafi shadow ratios, and interactive solar cycle widget |
+| **Sacred Qibla Alignment** | `qa-screenshots/04-qibla-section.png` | Sacred Kaaba architectural photography, real-time calculated bearing angle (`qiblaAngle`), exact Kaaba coordinates (`21.4225° N, 39.8262° E`), and rotating needle compass |
+| **Daily Duas & Supplications** | `qa-screenshots/05-daily-duas.png` | Illuminated Quran calligraphy manuscript banner featuring Surah Ghafir (40:60), 3 editorial dua cards with Arabic script, transliteration, and translation, plus full library modal |
+| **About Meeqat & Heritage** | `qa-screenshots/06-about-meeqat.png` | Architectural colonnade arches photography, Quranic verse (4:103), platform metrics (250+ Countries, Sub-second Precision, 100% Ad-Free), and `@Azka786-ui` / `QuantumLogicsLabs` credits |
+| **Mobile Experience** | `qa-screenshots/07-mobile-homepage.png` | Responsive 390px mobile viewport verification with fluid typography, responsive card grids, and zero horizontal scroll |
+| **Sign-In Modal** | `qa-screenshots/04-signin-modal.png` | Luxury split-screen authentication modal with architectural photography on the left and personalization input on the right |
+| **Main Dashboard** | `qa-screenshots/05-dashboard-full.png` | 3-column status banner, live IANA clock, next-prayer countdown, 5 prayer cards, and floating Sunrise badge |
 
 ---
 
