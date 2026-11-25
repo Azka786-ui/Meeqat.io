@@ -1,0 +1,150 @@
+{
+  "landingPage": {
+    "title": "Meeqat.io — Spiritual Precision & Global Islamic Prayer Timings",
+    "heading": "Every Prayer. Every Place.\nOne Meeqat.",
+    "headingValid": true,
+    "navLinks": [
+      "Home",
+      "World Timings",
+      "Precision & Fiqh",
+      "Qibla",
+      "Daily Duas",
+      "About",
+      "Sign In",
+      "Launch App"
+    ],
+    "sections": {
+      "hasWorldTimings": true,
+      "hasPrecision": true,
+      "hasQibla": true,
+      "hasDuas": true,
+      "hasAbout": true,
+      "hasFooter": true
+    }
+  },
+  "auth": {
+    "quote": "\"Indeed, prayer has been decreed upon the believers at specified times.\"",
+    "greeting": null
+  },
+  "dashboard": {
+    "active": true,
+    "location": "Makkah, Saudi Arabia"
+  },
+  "search": {
+    "tests": [
+      {
+        "query": "Pakistan",
+        "resolvedLocation": "Islamabad, Pakistan",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "China",
+        "resolvedLocation": "Beijing, China",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "Japan",
+        "resolvedLocation": "Tokyo, Japan",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "United Kingdom",
+        "resolvedLocation": "London, United Kingdom",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "Islamabad",
+        "resolvedLocation": "Islamabad, Pakistan",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "Lahore",
+        "resolvedLocation": "Lahore, Punjab, Pakistan",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "Beijing",
+        "resolvedLocation": "Beijing, China",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "Shanghai",
+        "resolvedLocation": "Shanghai, China",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "Tokyo",
+        "resolvedLocation": "Tokyo, Japan",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "London",
+        "resolvedLocation": "London, United Kingdom",
+        "hasCapitalNotice": false,
+        "passed": true
+      },
+      {
+        "query": "São Paulo",
+        "resolvedLocation": "São Paulo, Brazil",
+        "hasCapitalNotice": false,
+        "passed": true
+      }
+    ]
+  },
+  "prayerTimes": {
+    "initialCards": {
+      "Fajr": "Fajr | الفجر | 05:18 | AM | 24h standard: 05:18 | Dawn prayer before sunrise",
+      "Dhuhr": "Dhuhr | الظهر | 12:08 | PM | 24h standard: 12:08 | Noon prayer after zenith",
+      "Asr": "UPCOMING | Asr | العصر | 03:16 | PM | 24h standard: 15:16 | Afternoon prayer",
+      "Maghrib": "Maghrib | المغرب | 05:37 | PM | 24h standard: 17:37 | Dusk prayer right after sunset",
+      "Isha": "Isha | العشاء | 07:07 | PM | 24h standard: 19:07 | Night prayer"
+    }
+  },
+  "clockAndCountdown": {
+    "initialClock": "01:36:58 PM",
+    "clockTicks": true,
+    "countdownInfo": "NEXT PRAYER\nAsr\nAsr\n\nScheduled at 03:16 PM\n\nStarts in:\n01h 39m 00s"
+  },
+  "settings": {
+    "methodSelectWorks": true
+  },
+  "responsive": {
+    "desktop-1440": {
+      "hasHorizontalScroll": false
+    },
+    "laptop-1280": {
+      "hasHorizontalScroll": false
+    },
+    "tablet-768": {
+      "hasHorizontalScroll": false
+    },
+    "mobile-390": {
+      "hasHorizontalScroll": false
+    },
+    "small-mobile-360": {
+      "hasHorizontalScroll": false
+    }
+  },
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT",
+    "Failed to load resource: net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT"
+  ],
+  "consoleWarnings": [
+    "REST Countries API unreachable; defaulting to built-in datasets: TypeError: Failed to fetch",
+    "REST Countries API unreachable; defaulting to built-in datasets: TypeError: Failed to fetch"
+  ],
+  "networkErrors": [
+    "GET https://restcountries.com/v3.1/all?fields=name,capital,cca2,flags,latlng - net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT",
+    "GET https://restcountries.com/v3.1/all?fields=name,capital,cca2,flags,latlng - net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT",
+    "GET https://photon.komoot.io/api/?q=Pakistan&lang=en&limit=8 - net::ERR_ABORTED"
+  ]
+}

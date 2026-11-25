@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import bundledCountries from './data/countries.json';
 import {
   Compass,
   MapPin,
@@ -25,77 +26,36 @@ import {
   LogIn,
   BookOpen,
   Award,
-  Layers,
   ChevronRight,
-  Heart
+  Heart,
+  Scale,
+  Building2,
+  Menu
 } from 'lucide-react';
 
-// Curated Major Global Cities for instant default suggestions
-const MAJOR_CITIES = [
-  { city: 'Makkah', country: 'Saudi Arabia', flag: '🇸🇦', region: 'Middle East' },
-  { city: 'Madinah', country: 'Saudi Arabia', flag: '🇸🇦', region: 'Middle East' },
-  { city: 'Riyadh', country: 'Saudi Arabia', flag: '🇸🇦', region: 'Middle East' },
-  { city: 'Jeddah', country: 'Saudi Arabia', flag: '🇸🇦', region: 'Middle East' },
-  { city: 'Islamabad', country: 'Pakistan', flag: '🇵🇰', region: 'South Asia' },
-  { city: 'Karachi', country: 'Pakistan', flag: '🇵🇰', region: 'South Asia' },
-  { city: 'Lahore', country: 'Pakistan', flag: '🇵🇰', region: 'South Asia' },
-  { city: 'Peshawar', country: 'Pakistan', flag: '🇵🇰', region: 'South Asia' },
-  { city: 'Dubai', country: 'United Arab Emirates', flag: '🇦🇪', region: 'Middle East' },
-  { city: 'Abu Dhabi', country: 'United Arab Emirates', flag: '🇦🇪', region: 'Middle East' },
-  { city: 'Doha', country: 'Qatar', flag: '🇶🇦', region: 'Middle East' },
-  { city: 'Kuwait City', country: 'Kuwait', flag: '🇰🇼', region: 'Middle East' },
-  { city: 'Manama', country: 'Bahrain', flag: '🇧🇭', region: 'Middle East' },
-  { city: 'Muscat', country: 'Oman', flag: '🇴🇲', region: 'Middle East' },
-  { city: 'Cairo', country: 'Egypt', flag: '🇪🇬', region: 'North Africa' },
-  { city: 'Alexandria', country: 'Egypt', flag: '🇪🇬', region: 'North Africa' },
-  { city: 'Istanbul', country: 'Turkey', flag: '🇹🇷', region: 'Eurasia' },
-  { city: 'Ankara', country: 'Turkey', flag: '🇹🇷', region: 'Eurasia' },
-  { city: 'London', country: 'United Kingdom', flag: '🇬🇧', region: 'Europe' },
-  { city: 'Birmingham', country: 'United Kingdom', flag: '🇬🇧', region: 'Europe' },
-  { city: 'Manchester', country: 'United Kingdom', flag: '🇬🇧', region: 'Europe' },
-  { city: 'New York', country: 'United States', flag: '🇺🇸', region: 'North America' },
-  { city: 'Chicago', country: 'United States', flag: '🇺🇸', region: 'North America' },
-  { city: 'Los Angeles', country: 'United States', flag: '🇺🇸', region: 'North America' },
-  { city: 'Houston', country: 'United States', flag: '🇺🇸', region: 'North America' },
-  { city: 'Toronto', country: 'Canada', flag: '🇨🇦', region: 'North America' },
-  { city: 'Vancouver', country: 'Canada', flag: '🇨🇦', region: 'North America' },
-  { city: 'Montreal', country: 'Canada', flag: '🇨🇦', region: 'North America' },
-  { city: 'Kuala Lumpur', country: 'Malaysia', flag: '🇲🇾', region: 'Southeast Asia' },
-  { city: 'Jakarta', country: 'Indonesia', flag: '🇮🇩', region: 'Southeast Asia' },
-  { city: 'Surabaya', country: 'Indonesia', flag: '🇮🇩', region: 'Southeast Asia' },
-  { city: 'Tokyo', country: 'Japan', flag: '🇯🇵', region: 'East Asia' },
-  { city: 'Osaka', country: 'Japan', flag: '🇯🇵', region: 'East Asia' },
-  { city: 'Berlin', country: 'Germany', flag: '🇩🇪', region: 'Europe' },
-  { city: 'Frankfurt', country: 'Germany', flag: '🇩🇪', region: 'Europe' },
-  { city: 'Paris', country: 'France', flag: '🇫🇷', region: 'Europe' },
-  { city: 'Amsterdam', country: 'Netherlands', flag: '🇳🇱', region: 'Europe' },
-  { city: 'Sydney', country: 'Australia', flag: '🇦🇺', region: 'Oceania' },
-  { city: 'Melbourne', country: 'Australia', flag: '🇦🇺', region: 'Oceania' },
-  { city: 'Dhaka', country: 'Bangladesh', flag: '🇧🇩', region: 'South Asia' },
-  { city: 'Singapore', country: 'Singapore', flag: '🇸🇬', region: 'Southeast Asia' },
-  { city: 'Sarajevo', country: 'Bosnia and Herzegovina', flag: '🇧🇦', region: 'Europe' },
-  { city: 'Casablanca', country: 'Morocco', flag: '🇲🇦', region: 'North Africa' },
-  { city: 'Tashkent', country: 'Uzbekistan', flag: '🇺🇿', region: 'Central Asia' },
-  { city: 'Baku', country: 'Azerbaijan', flag: '🇦🇿', region: 'Caucasus' }
-];
-
-// Quick popular cities listed at bottom of dashboard
+// Curated Major Global Cities for quick default recommendations
 const POPULAR_CITIES = [
-  { city: 'Makkah', country: 'Saudi Arabia', flag: '🇸🇦' },
-  { city: 'Madinah', country: 'Saudi Arabia', flag: '🇸🇦' },
-  { city: 'Islamabad', country: 'Pakistan', flag: '🇵🇰' },
-  { city: 'London', country: 'United Kingdom', flag: '🇬🇧' },
-  { city: 'Istanbul', country: 'Turkey', flag: '🇹🇷' },
-  { city: 'Tokyo', country: 'Japan', flag: '🇯🇵' },
+  { city: 'Makkah', country: 'Saudi Arabia', flag: '🇸🇦', timezone: 'Asia/Riyadh' },
+  { city: 'Madinah', country: 'Saudi Arabia', flag: '🇸🇦', timezone: 'Asia/Riyadh' },
+  { city: 'Islamabad', country: 'Pakistan', flag: '🇵🇰', timezone: 'Asia/Karachi' },
+  { city: 'London', country: 'United Kingdom', flag: '🇬🇧', timezone: 'Europe/London' },
+  { city: 'Istanbul', country: 'Turkey', flag: '🇹🇷', timezone: 'Europe/Istanbul' },
+  { city: 'Tokyo', country: 'Japan', flag: '🇯🇵', timezone: 'Asia/Tokyo' },
 ];
 
 // Calculation methods supported by Aladhan API
 const CALCULATION_METHODS = [
-  { id: 4, name: 'Umm al-Qura / Makkah', short: 'Umm al-Qura' },
-  { id: 1, name: 'Hanafi / Karachi', short: 'Karachi (Hanafi)' },
-  { id: 2, name: 'ISNA / North America', short: 'ISNA (North America)' },
+  { id: 4, name: 'Umm al-Qura University, Makkah', short: 'Umm al-Qura' },
+  { id: 1, name: 'Univ. of Islamic Sciences, Karachi', short: 'Karachi' },
+  { id: 2, name: 'Islamic Society of North America (ISNA)', short: 'ISNA' },
   { id: 3, name: 'Muslim World League', short: 'Muslim World League' },
-  { id: 5, name: 'Egyptian General Authority', short: 'Egyptian Authority' },
+  { id: 5, name: 'Egyptian General Authority of Survey', short: 'Egyptian Authority' },
+];
+
+// Asr juristic school settings supported by Aladhan API
+const ASR_SCHOOLS = [
+  { id: 0, name: 'Shafi, Maliki, Hanbali (Standard 1x Shadow)', short: 'Shafi / Standard' },
+  { id: 1, name: 'Hanafi (2x Shadow)', short: 'Hanafi' },
 ];
 
 // Prayer definitions
@@ -137,26 +97,29 @@ const PRAYER_DETAILS = [
   }
 ];
 
-// Curated Duas for the interactive modal
+// Curated Duas for the interactive modal & landing section
 const CURATED_DUAS = [
   {
-    title: 'Dua Before Salah (Opening)',
+    title: 'Dua Before Salah (Opening Thana)',
     arabic: 'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ وَلَا إِلَهَ غَيْرُكَ',
-    translation: 'Glory be to You, O Allah, and all praise is due to You, and blessed is Your name and high is Your majesty, and there is none worthy of worship but You.'
+    translation: 'Glory be to You, O Allah, and all praise is due to You, and blessed is Your name and high is Your majesty, and there is none worthy of worship but You.',
+    category: 'Salah'
   },
   {
-    title: 'Dua for Guidance & Firm Faith',
+    title: 'Dua for Steadfast Faith & Heart Purity',
     arabic: 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ',
-    translation: 'O Turner of the hearts, keep my heart firm upon Your religion.'
+    translation: 'O Turner of the hearts, keep my heart firm upon Your religion.',
+    category: 'Daily Guidance'
   },
   {
-    title: 'Dua When Exiting the Home',
+    title: 'Dua When Stepping Out of the Home',
     arabic: 'بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
-    translation: 'In the name of Allah, I place my trust in Allah; there is no power and no strength except with Allah.'
+    translation: 'In the name of Allah, I place my trust in Allah; there is no power and no strength except with Allah.',
+    category: 'Protection'
   }
 ];
 
-// Default fallback data for Makkah in case network or offline
+// Default fallback data for Makkah in case network is offline
 const DEFAULT_PRAYER_DATA = {
   timings: {
     Fajr: '05:18',
@@ -170,16 +133,16 @@ const DEFAULT_PRAYER_DATA = {
     Midnight: '00:18',
   },
   date: {
-    readable: '23 Nov 2026',
+    readable: '25 Nov 2026',
     hijri: {
-      day: '14',
+      day: '16',
       month: { en: 'Jumādá al-ākhirah', ar: 'جُمَادَى الآخِرَة' },
       year: '1448',
       designation: { abbreviated: 'AH' },
     },
     gregorian: {
-      weekday: { en: 'Monday' },
-      day: '23',
+      weekday: { en: 'Wednesday' },
+      day: '25',
       month: { en: 'November' },
       year: '2026',
     }
@@ -187,17 +150,34 @@ const DEFAULT_PRAYER_DATA = {
   meta: {
     timezone: 'Asia/Riyadh',
     method: { id: 4, name: 'Umm Al-Qura University, Makkah' },
+    school: { id: 0, name: 'Shafi' },
     latitude: 21.4225,
     longitude: 39.8262
   }
 };
 
+// Helper: Convert ISO 2-letter country code into flag emoji
+function getCountryFlagEmoji(code) {
+  if (!code || code.length !== 2) return '🌍';
+  const codePoints = code
+    .toUpperCase()
+    .split('')
+    .map(c => 127397 + c.charCodeAt(0));
+  return String.fromCodePoint(...codePoints);
+}
+
 export default function App() {
   // Navigation & View Mode: 'landing' or 'dashboard'
   const [currentView, setCurrentView] = useState('landing');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
-  // Worldwide 250+ Countries & Capitals loaded dynamically from REST Countries API
-  const [worldwideCountries, setWorldwideCountries] = useState([]);
+  // Worldwide 250+ Countries Database (from REST Countries API & bundled verified dataset)
+  const [countriesData, setCountriesData] = useState(bundledCountries);
+  const [isCountriesLoaded, setIsCountriesLoaded] = useState(true);
+
+  // Photon City Suggestions (from OpenStreetMap Photon API)
+  const [photonSuggestions, setPhotonSuggestions] = useState([]);
+  const [isSearchingCities, setIsSearchingCities] = useState(false);
 
   // User Authentication State
   const [user, setUser] = useState({
@@ -214,14 +194,20 @@ export default function App() {
   const [isQiblaModalOpen, setIsQiblaModalOpen] = useState(false);
   const [isDuaModalOpen, setIsDuaModalOpen] = useState(false);
 
-  // Prayer Dashboard State
+  // Prayer Dashboard Location State
   const [selectedLocation, setSelectedLocation] = useState({
     city: 'Makkah',
     country: 'Saudi Arabia',
     displayName: 'Makkah, Saudi Arabia',
-    coords: null
+    coords: null,
+    isCapitalNotice: false,
+    representedCountry: ''
   });
+
+  // Separate Fiqhi Calculation Method and Asr Juristic School
   const [method, setMethod] = useState(4);
+  const [school, setSchool] = useState(0);
+
   const [prayerData, setPrayerData] = useState(DEFAULT_PRAYER_DATA);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -233,55 +219,176 @@ export default function App() {
   const [isCopied, setIsCopied] = useState(false);
   const searchContainerRef = useRef(null);
 
-  // Live ticking state
+  // Live ticking clock state
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  // Load all 250 countries & capitals on mount
+  // 1. Fetch all 250+ countries from REST Countries API on initialization
   useEffect(() => {
     let isMounted = true;
-    async function loadWorldwideCountries() {
+    async function fetchCountries() {
       try {
-        const res = await fetch('https://restcountries.com/v3.1/all?fields=name,capital,latlng,flag');
+        const res = await fetch('https://restcountries.com/v3.1/all?fields=name,capital,cca2,flags,latlng');
         if (!res.ok) return;
         const data = await res.json();
         if (isMounted && Array.isArray(data)) {
-          const formatted = data
-            .filter(item => item.name?.common)
-            .map(item => {
-              const country = item.name.common;
-              const capital = (item.capital && item.capital.length > 0) ? item.capital[0] : country;
-              const hasCoords = item.latlng && item.latlng.length >= 2;
+          const parsed = data
+            .filter(c => c.name?.common)
+            .map(c => {
+              const countryName = c.name.common;
+              const capitalName = (c.capital && c.capital.length > 0) ? c.capital[0] : '';
+              const flagEmoji = c.cca2 ? getCountryFlagEmoji(c.cca2) : '🌍';
+              const hasCoords = c.latlng && c.latlng.length >= 2;
               return {
-                city: capital,
-                country: country,
-                flag: item.flag || '🌍',
-                region: country,
-                coords: hasCoords ? { lat: item.latlng[0], lng: item.latlng[1] } : null
+                name: countryName,
+                officialName: c.name?.official || countryName,
+                capital: capitalName,
+                cca2: c.cca2 || '',
+                flag: flagEmoji,
+                coords: hasCoords ? { lat: c.latlng[0], lng: c.latlng[1] } : null
               };
             })
-            .sort((a, b) => a.country.localeCompare(b.country));
-          setWorldwideCountries(formatted);
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+          setCountriesData(parsed);
+          setIsCountriesLoaded(true);
         }
       } catch (err) {
-        console.warn('REST Countries API unreachable, fallback to default major cities:', err);
+        console.warn('REST Countries API unreachable; defaulting to built-in datasets:', err);
       }
     }
-    loadWorldwideCountries();
+
+    fetchCountries();
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // Merge major cities and worldwide countries for rich search autocomplete
-  const allLocations = useMemo(() => {
-    if (worldwideCountries.length === 0) return MAJOR_CITIES;
-    const majorCityKeys = new Set(MAJOR_CITIES.map(c => `${c.city.toLowerCase()}|${c.country.toLowerCase()}`));
-    const additional = worldwideCountries.filter(
-      c => !majorCityKeys.has(`${c.city.toLowerCase()}|${c.country.toLowerCase()}`) &&
-           !majorCityKeys.has(`${c.country.toLowerCase()}|${c.country.toLowerCase()}`)
-    );
-    return [...MAJOR_CITIES, ...additional];
-  }, [worldwideCountries]);
+  // 2. Debounced City Autocomplete using OpenStreetMap Photon API
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q || q.length < 2) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const debounceTimer = setTimeout(async () => {
+      setIsSearchingCities(true);
+      try {
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=en&limit=8`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) {
+          setIsSearchingCities(false);
+          return;
+        }
+        const json = await res.json();
+        if (json && Array.isArray(json.features)) {
+          const seen = new Set();
+          const list = [];
+
+          for (const f of json.features) {
+            const p = f.properties || {};
+            const cityName = p.city || p.name || p.town || p.village || '';
+            const countryName = p.country || '';
+            const stateName = p.state || p.county || '';
+            const key = `${cityName.toLowerCase()}|${countryName.toLowerCase()}`;
+
+            if (cityName && !seen.has(key)) {
+              seen.add(key);
+              const [lng, lat] = f.geometry?.coordinates || [0, 0];
+              list.push({
+                city: cityName,
+                country: countryName,
+                state: stateName,
+                flag: p.countrycode ? getCountryFlagEmoji(p.countrycode) : '📍',
+                coords: { lat, lng },
+                displayName: stateName ? `${cityName}, ${stateName}, ${countryName}` : `${cityName}, ${countryName}`,
+                type: 'city'
+              });
+            }
+          }
+          setPhotonSuggestions(list);
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.warn('Photon autocomplete error:', err);
+        }
+      } finally {
+        setIsSearchingCities(false);
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(debounceTimer);
+      controller.abort();
+    };
+  }, [searchQuery]);
+
+  // 3. Merged Search Suggestions: Matches from REST Countries (Capitals) + Photon Cities
+  const combinedSuggestions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      return POPULAR_CITIES.map(c => ({
+        city: c.city,
+        country: c.country,
+        flag: c.flag,
+        displayName: `${c.city}, ${c.country}`,
+        type: 'popular',
+        isCapitalNotice: false
+      }));
+    }
+
+    const results = [];
+    const seen = new Set();
+
+    // A. Country Matches from REST Countries (Country-only search defaults to capital)
+    if (countriesData.length > 0) {
+      const countryMatches = countriesData.filter(c =>
+        c.name.toLowerCase().includes(q) || c.capital.toLowerCase().includes(q)
+      ).slice(0, 5);
+
+      for (const c of countryMatches) {
+        const isCountryQuery = c.name.toLowerCase().includes(q);
+        const cityToUse = c.capital || c.name;
+        const key = `${cityToUse.toLowerCase()}|${c.name.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push({
+            city: cityToUse,
+            country: c.name,
+            flag: c.flag,
+            coords: c.coords,
+            displayName: c.capital ? `${c.capital}, ${c.name}` : c.name,
+            sublabel: isCountryQuery && c.capital ? `Capital of ${c.name}` : c.name,
+            isCapitalNotice: isCountryQuery && !!c.capital,
+            representedCountry: c.name,
+            type: 'country_capital'
+          });
+        }
+      }
+    }
+
+    // B. City Matches from Photon OpenStreetMap API
+    const activePhotonSuggestions = searchQuery.trim().length >= 2 ? photonSuggestions : [];
+    for (const cityItem of activePhotonSuggestions) {
+      const key = `${cityItem.city.toLowerCase()}|${cityItem.country.toLowerCase()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        results.push({
+          city: cityItem.city,
+          country: cityItem.country,
+          flag: cityItem.flag,
+          coords: cityItem.coords,
+          displayName: cityItem.displayName,
+          sublabel: cityItem.state ? `${cityItem.state}, ${cityItem.country}` : cityItem.country,
+          isCapitalNotice: false,
+          type: 'city'
+        });
+      }
+    }
+
+    return results;
+  }, [searchQuery, countriesData, photonSuggestions]);
 
   // Close search suggestions on click outside
   useEffect(() => {
@@ -302,32 +409,36 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
-  // Fetch Prayer Times when selectedLocation or method changes
+  // 4. Fetch Prayer Times from Aladhan API (with both method and school parameters)
   useEffect(() => {
     let active = true;
 
     async function loadData() {
+      await Promise.resolve();
+      if (!active) return;
       setLoading(true);
       setError(null);
       try {
         let url = '';
-        if (selectedLocation.coords) {
-          url = `https://api.aladhan.com/v1/timings?latitude=${selectedLocation.coords.lat}&longitude=${selectedLocation.coords.lng}&method=${method}`;
-        } else if (selectedLocation.country) {
+
+        if (selectedLocation.coords && selectedLocation.coords.lat && selectedLocation.coords.lng) {
+          url = `https://api.aladhan.com/v1/timings?latitude=${selectedLocation.coords.lat}&longitude=${selectedLocation.coords.lng}&method=${method}&school=${school}`;
+        } else if (selectedLocation.country && selectedLocation.country.trim()) {
           const cleanCity = encodeURIComponent(selectedLocation.city.trim());
           const cleanCountry = encodeURIComponent(selectedLocation.country.trim());
-          url = `https://api.aladhan.com/v1/timingsByCity?city=${cleanCity}&country=${cleanCountry}&method=${method}`;
+          url = `https://api.aladhan.com/v1/timingsByCity?city=${cleanCity}&country=${cleanCountry}&method=${method}&school=${school}`;
         } else {
           const cleanAddress = encodeURIComponent(selectedLocation.city.trim());
-          url = `https://api.aladhan.com/v1/timingsByAddress?address=${cleanAddress}&method=${method}`;
+          url = `https://api.aladhan.com/v1/timingsByAddress?address=${cleanAddress}&method=${method}&school=${school}`;
         }
 
         let response = await fetch(url);
 
-        // Seamless fallback to timingsByAddress if timingsByCity returned non-ok
-        if (!response.ok && selectedLocation.country) {
-          const fallbackAddress = encodeURIComponent(`${selectedLocation.city}, ${selectedLocation.country}`);
-          const fallbackUrl = `https://api.aladhan.com/v1/timingsByAddress?address=${fallbackAddress}&method=${method}`;
+        if (!response.ok && selectedLocation.city) {
+          const fallbackQuery = selectedLocation.country
+            ? `${selectedLocation.city}, ${selectedLocation.country}`
+            : selectedLocation.city;
+          const fallbackUrl = `https://api.aladhan.com/v1/timingsByAddress?address=${encodeURIComponent(fallbackQuery)}&method=${method}&school=${school}`;
           const fallbackRes = await fetch(fallbackUrl);
           if (fallbackRes.ok) {
             response = fallbackRes;
@@ -360,9 +471,9 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [selectedLocation, method]);
+  }, [selectedLocation, method, school]);
 
-  // Handle Geolocation
+  // Handle Geolocation (My Location)
   const handleMyLocation = () => {
     if (!navigator.geolocation) {
       setError('Geolocation is not supported by your browser.');
@@ -377,9 +488,11 @@ export default function App() {
         const lng = position.coords.longitude;
         setSelectedLocation({
           city: 'My Location',
-          country: `Lat: ${lat.toFixed(2)}°, Lng: ${lng.toFixed(2)}°`,
+          country: `GPS (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`,
           displayName: 'Current GPS Location',
-          coords: { lat, lng }
+          coords: { lat, lng },
+          isCapitalNotice: false,
+          representedCountry: ''
         });
         setGeoLocating(false);
       },
@@ -391,29 +504,21 @@ export default function App() {
     );
   };
 
-  // Filtered City & Country Suggestions (supports 250+ countries)
-  const filteredSuggestions = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return allLocations.slice(0, 12);
-    }
-    const q = searchQuery.toLowerCase().trim();
-    return allLocations.filter(
-      item => item.city.toLowerCase().includes(q) || item.country.toLowerCase().includes(q)
-    ).slice(0, 30);
-  }, [searchQuery, allLocations]);
-
-  // Execute Search for custom or selected city
-  const handleSelectCity = (cityItem) => {
+  // Handle selecting an autocomplete suggestion
+  const handleSelectSuggestion = (item) => {
     setSelectedLocation({
-      city: cityItem.city,
-      country: cityItem.country,
-      displayName: cityItem.city === cityItem.country ? cityItem.country : `${cityItem.city}, ${cityItem.country}`,
-      coords: cityItem.coords || null
+      city: item.city,
+      country: item.country,
+      displayName: item.displayName || `${item.city}, ${item.country}`,
+      coords: item.coords || null,
+      isCapitalNotice: !!item.isCapitalNotice,
+      representedCountry: item.representedCountry || item.country
     });
     setSearchQuery('');
     setIsSearchFocused(false);
   };
 
+  // Handle custom search submit (Enter key or Search button)
   const handleCustomSearchSubmit = (e) => {
     if (e) e.preventDefault();
     const query = searchQuery.trim();
@@ -424,37 +529,61 @@ export default function App() {
 
     const qLower = query.toLowerCase();
 
-    // Check if query matches any known country or capital
-    const found = allLocations.find(
-      c => c.city.toLowerCase() === qLower || c.country.toLowerCase() === qLower || `${c.city}, ${c.country}`.toLowerCase() === qLower
+    // 1. Check if user typed a Country Name directly (Country-only search)
+    const countryMatch = countriesData.find(c =>
+      c.name.toLowerCase() === qLower || c.officialName.toLowerCase() === qLower
     );
 
-    if (found) {
+    if (countryMatch) {
+      const capital = countryMatch.capital || countryMatch.name;
       setSelectedLocation({
-        city: found.city,
-        country: found.country,
-        displayName: found.city === found.country ? found.country : `${found.city}, ${found.country}`,
-        coords: found.coords || null
+        city: capital,
+        country: countryMatch.name,
+        displayName: `${capital}, ${countryMatch.name}`,
+        coords: countryMatch.coords || null,
+        isCapitalNotice: !!countryMatch.capital,
+        representedCountry: countryMatch.name
       });
       return;
     }
 
+    // 2. Check if user typed "City, Country" format
     if (query.includes(',')) {
       const parts = query.split(',').map(s => s.trim());
       setSelectedLocation({
         city: parts[0],
         country: parts[1] || '',
         displayName: query,
-        coords: null
+        coords: null,
+        isCapitalNotice: false,
+        representedCountry: ''
       });
-    } else {
-      setSelectedLocation({
-        city: query,
-        country: '',
-        displayName: query,
-        coords: null
-      });
+      return;
     }
+
+    // 3. Check Photon suggestions if available
+    if (photonSuggestions.length > 0) {
+      const topMatch = photonSuggestions[0];
+      setSelectedLocation({
+        city: topMatch.city,
+        country: topMatch.country,
+        displayName: topMatch.displayName,
+        coords: topMatch.coords || null,
+        isCapitalNotice: false,
+        representedCountry: ''
+      });
+      return;
+    }
+
+    // 4. Custom standalone query (e.g., "Shanghai" or "Reykjavik")
+    setSelectedLocation({
+      city: query,
+      country: '',
+      displayName: query,
+      coords: null,
+      isCapitalNotice: false,
+      representedCountry: ''
+    });
   };
 
   // Convert "HH:MM" (e.g. "05:18") to 12-hour format
@@ -470,9 +599,10 @@ export default function App() {
     return `${h.toString().padStart(2, '0')}:${m} ${ampm}`;
   };
 
-  // Calculate live local time for the city's timezone
+  // Safe timezone extraction from Aladhan API response
   const timezone = prayerData?.meta?.timezone || 'UTC';
-  
+
+  // Live formatted local time for the selected city's IANA timezone
   const formattedLocalTime = useMemo(() => {
     try {
       return new Intl.DateTimeFormat('en-US', {
@@ -487,7 +617,7 @@ export default function App() {
     }
   }, [currentTime, timezone]);
 
-  // Next Prayer & Countdown Calculations
+  // Live Next Prayer & Countdown Calculations
   const nextPrayerInfo = useMemo(() => {
     if (!prayerData?.timings) {
       return { nextName: 'Fajr', hours: '00', minutes: '00', seconds: '00', totalSeconds: 0 };
@@ -524,6 +654,7 @@ export default function App() {
       if (target) {
         diffSec = target.seconds - currentTotalSec;
       } else {
+        // Roll over from Isha to tomorrow's Fajr
         target = prayerSecondsList[0];
         const secUntilMidnight = 86400 - currentTotalSec;
         diffSec = secUntilMidnight + target.seconds;
@@ -596,468 +727,740 @@ export default function App() {
   // ==========================================
   if (currentView === 'landing') {
     return (
-      <div className="min-h-screen bg-[#06281E] text-slate-100 flex flex-col justify-between selection:bg-amber-400 selection:text-slate-900 relative overflow-x-hidden font-sans">
-        {/* Floating Glass Navbar */}
+      <div className="min-h-screen bg-forest text-ivory-100 flex flex-col justify-between selection:bg-gold selection:text-forest relative overflow-x-hidden font-sans">
+
+        {/* TOP FLOATING NAVIGATION */}
         <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 py-4 transition-all">
-          <nav className="max-w-7xl mx-auto flex items-center justify-between px-5 sm:px-6 py-3 rounded-2xl bg-white/10 backdrop-blur-xl border border-amber-200/20 shadow-2xl">
-            {/* Left: Brand */}
-            <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-400 to-amber-200 flex items-center justify-center text-[#06281E] shadow-lg shadow-amber-400/20">
-                <Compass className="w-5 h-5 stroke-[2.4]" />
+          <nav className="max-w-7xl mx-auto flex items-center justify-between px-5 sm:px-6 py-3.5 rounded-2xl bg-forest/85 backdrop-blur-md border border-gold/20 shadow-elevated">
+            {/* Left: Brand Identity */}
+            <div className="flex items-center gap-3 cursor-pointer group" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              <div className="w-10 h-10 rounded-xl bg-forest-900 border border-gold/40 flex items-center justify-center text-gold shadow-subtle group-hover:border-gold transition-colors">
+                <Compass className="w-5 h-5 stroke-[2.2]" />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-extrabold tracking-tight font-serif text-white flex items-center gap-1.5">
-                  Meeqat<span className="text-amber-400">.io</span>
+                <span className="text-xl font-bold tracking-tight font-serif text-ivory flex items-center gap-1">
+                  Meeqat<span className="text-gold">.io</span>
                 </span>
-                <span className="text-[10px] tracking-widest uppercase font-semibold text-amber-200/70">
-                  Spiritual Precision
+                <span className="text-[10px] tracking-widest uppercase font-semibold text-sage-light/80">
+                  Global Islamic Timings
                 </span>
               </div>
             </div>
 
-            {/* Center: Links */}
-            <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-200">
-              <a href="#hero" className="hover:text-amber-300 transition-colors">Home</a>
-              <a href="#features" className="hover:text-amber-300 transition-colors">Features</a>
-              <a href="#about" className="hover:text-amber-300 transition-colors">About</a>
-              <button onClick={() => setIsQiblaModalOpen(true)} className="hover:text-amber-300 transition-colors flex items-center gap-1">
-                <Compass className="w-4 h-4 text-amber-400" />
-                <span>Qibla</span>
-              </button>
-              <button onClick={() => setIsDuaModalOpen(true)} className="hover:text-amber-300 transition-colors flex items-center gap-1">
-                <BookOpen className="w-4 h-4 text-amber-400" />
-                <span>Daily Duas</span>
-              </button>
+            {/* Center: Editorial Navigation Links */}
+            <div className="hidden lg:flex items-center gap-7 text-sm font-medium text-ivory/80">
+              <a href="#hero" className="hover:text-gold transition-colors">Home</a>
+              <a href="#world-timings" className="hover:text-gold transition-colors">World Timings</a>
+              <a href="#precision" className="hover:text-gold transition-colors">Precision & Fiqh</a>
+              <a href="#qibla" className="hover:text-gold transition-colors">Qibla</a>
+              <a href="#duas" className="hover:text-gold transition-colors">Daily Duas</a>
+              <a href="#about" className="hover:text-gold transition-colors">About</a>
             </div>
 
-            {/* Right: Actions */}
+            {/* Right: Action CTAs */}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setIsSignInModalOpen(true)}
-                className="text-xs sm:text-sm font-semibold text-slate-200 hover:text-amber-300 px-3 py-2 rounded-xl hover:bg-white/5 transition-all flex items-center gap-1.5"
+                className="hidden sm:flex text-xs sm:text-sm font-semibold text-ivory/90 hover:text-gold px-3.5 py-2 rounded-xl hover:bg-white/5 transition-all items-center gap-1.5"
               >
-                <LogIn className="w-4 h-4 text-amber-400" />
+                <LogIn className="w-4 h-4 text-gold" />
                 <span>Sign In</span>
               </button>
 
               <button
                 onClick={() => setCurrentView('dashboard')}
-                className="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-[#06281E] text-xs sm:text-sm font-bold tracking-wide shadow-gold-glow hover:shadow-gold-hover transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2"
+                className="px-4 sm:px-5 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-forest text-xs sm:text-sm font-bold tracking-wide shadow-gold-subtle transition-all duration-300 hover:scale-[1.02] active:scale-95 flex items-center gap-2"
               >
                 <span>Launch App</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 text-forest" />
+              </button>
+
+              {/* Mobile Menu Trigger */}
+              <button
+                onClick={() => setIsMobileNavOpen(!isMobileNavOpen)}
+                className="lg:hidden p-2 rounded-xl text-ivory hover:text-gold hover:bg-white/5"
+                aria-label="Toggle navigation menu"
+              >
+                {isMobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
           </nav>
+
+          {/* Mobile Drawer Navigation */}
+          {isMobileNavOpen && (
+            <div className="lg:hidden max-w-7xl mx-auto mt-2 p-5 rounded-2xl bg-forest-900/95 border border-gold/20 backdrop-blur-xl shadow-2xl flex flex-col gap-3.5 text-sm animate-fade-in">
+              <a href="#hero" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">Home</a>
+              <a href="#world-timings" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">World Timings</a>
+              <a href="#precision" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">Precision & Fiqh</a>
+              <a href="#qibla" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">Qibla Direction</a>
+              <a href="#duas" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">Daily Duas</a>
+              <a href="#about" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">About Meeqat</a>
+              <div className="pt-2 border-t border-white/10 flex items-center justify-between">
+                <button
+                  onClick={() => {
+                    setIsMobileNavOpen(false);
+                    setIsSignInModalOpen(true);
+                  }}
+                  className="text-xs font-semibold text-gold py-1"
+                >
+                  Sign In / Personalized Access
+                </button>
+              </div>
+            </div>
+          )}
         </header>
 
-        {/* Cinematic Hero Section */}
-        <section id="hero" className="relative min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 pt-28 pb-16 overflow-hidden">
-          {/* Looping ambient mosque video with Ken Burns slow-zoom and fallback image */}
-          <div className="absolute inset-0 -z-20 overflow-hidden bg-cover bg-center" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=2000&q=85')` }}>
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              poster="https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=2000&q=85"
-              className="w-full h-full object-cover animate-ken-burns filter brightness-90 contrast-110"
-            >
-              <source
-                src="https://assets.mixkit.co/videos/preview/mixkit-sunset-over-the-grand-mosque-42994-large.mp4"
-                type="video/mp4"
-              />
-            </video>
-          </div>
+        {/* ============================================================ */}
+        {/* HERO SECTION: CINEMATIC ARCHITECTURAL COMPOSITION */}
+        {/* ============================================================ */}
+        <section id="hero" className="relative min-h-[92vh] flex flex-col justify-center items-center px-4 sm:px-6 pt-32 pb-20 overflow-hidden bg-forest-900">
+          {/* High-Resolution Islamic Architectural Backdrop */}
+          <div
+            className="absolute inset-0 -z-20 bg-cover bg-center filter brightness-95 animate-ken-burns transition-transform duration-1000"
+            style={{
+              backgroundImage: `url('https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=2000&q=85')`,
+            }}
+          />
 
-          {/* Dark emerald-gold gradient tint overlay */}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#06281E]/90 via-[#0A362A]/80 to-[#06281E]/95 backdrop-blur-[2px]" />
+          {/* Calm, Dignified Gradient Overlay */}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-900 via-forest/80 to-forest-900/85 backdrop-blur-[1.5px]" />
 
-          {/* Floating golden dust particles */}
-          <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
-            <div className="absolute top-1/4 left-1/5 w-2 h-2 rounded-full bg-amber-400/60 blur-[1px] animate-float-particle" style={{ animationDelay: '0s' }} />
-            <div className="absolute top-1/3 right-1/4 w-3 h-3 rounded-full bg-yellow-300/50 blur-[1px] animate-float-particle" style={{ animationDelay: '2s' }} />
-            <div className="absolute bottom-1/3 left-1/3 w-2.5 h-2.5 rounded-full bg-amber-200/50 blur-[1px] animate-float-particle" style={{ animationDelay: '4s' }} />
-            <div className="absolute top-2/3 right-1/5 w-1.5 h-1.5 rounded-full bg-amber-400/70 blur-[1px] animate-float-particle" style={{ animationDelay: '1s' }} />
-            <div className="absolute top-1/6 left-2/3 w-2 h-2 rounded-full bg-yellow-200/60 blur-[1px] animate-float-particle" style={{ animationDelay: '3.5s' }} />
-          </div>
-
-          {/* Hero Content */}
+          {/* Hero Main Content */}
           <div className="max-w-4xl mx-auto text-center relative z-10 flex flex-col items-center">
-            {/* Top Ornamental Tag */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-amber-300/30 text-amber-300 text-xs sm:text-sm font-semibold tracking-wide mb-6 shadow-lg">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>THE MODERN MEQAT EXPERIENCE</span>
+            {/* Architectural Label */}
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest-800/80 border border-gold/30 text-gold text-xs sm:text-sm font-semibold tracking-wide mb-8 shadow-subtle">
+              <Sparkles className="w-4 h-4 text-gold" />
+              <span>SPATIAL & CELESTIAL SALAH INTELLIGENCE</span>
             </div>
 
-            {/* Display Heading */}
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-serif font-black tracking-tight text-white leading-[1.15] drop-shadow-md">
-              Experience <br />
-              <span className="text-gold-gradient italic font-serif">Spiritual Precision</span>
+            {/* Primary Headline */}
+            <h1 className="text-4xl sm:text-6xl md:text-7xl font-serif font-black tracking-tight text-ivory leading-[1.12]">
+              Every Prayer. Every Place. <br />
+              <span className="text-gold-gradient italic font-serif">One Meeqat.</span>
             </h1>
 
-            <p className="mt-6 text-base sm:text-xl text-slate-200 max-w-2xl font-light leading-relaxed">
-              Global prayer timings, directional Qibla alignment, and authentic daily guidance across 250+ countries crafted with astronomical precision and high-end aesthetic elegance.
+            {/* Supporting Subtitle */}
+            <p className="mt-6 text-base sm:text-xl text-ivory/85 max-w-2xl font-light leading-relaxed">
+              Your global companion for prayer times, Qibla direction and meaningful daily moments.
             </p>
 
-            {/* Hero CTAs */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            {/* Primary & Secondary Action CTAs */}
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <button
                 onClick={() => setCurrentView('dashboard')}
-                className="px-7 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-[#06281E] font-bold text-sm sm:text-base tracking-wide shadow-gold-glow hover:shadow-gold-hover transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2.5"
+                className="px-8 py-4 rounded-2xl bg-gold hover:bg-gold-light text-forest font-bold text-sm sm:text-base tracking-wide shadow-gold-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2.5 active:scale-95"
               >
                 <span>Launch Live Dashboard</span>
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="w-5 h-5 text-forest" />
               </button>
 
-              <button
-                onClick={() => setIsSignInModalOpen(true)}
-                className="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-amber-200/30 text-slate-100 font-semibold text-sm sm:text-base shadow-lg transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2"
+              <a
+                href="#world-timings"
+                className="px-7 py-4 rounded-2xl bg-forest-800/85 hover:bg-forest-700/90 border border-gold/25 text-ivory font-semibold text-sm sm:text-base shadow-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2"
               >
-                <User className="w-4 h-4 text-amber-300" />
-                <span>Personalized Sign In</span>
-              </button>
+                <Globe className="w-4 h-4 text-gold" />
+                <span>Explore World Timings</span>
+              </a>
             </div>
           </div>
 
-          {/* Bottom Hero Floating Feature Cards */}
-          <div className="w-full max-w-6xl mx-auto mt-16 sm:mt-20 grid grid-cols-1 md:grid-cols-3 gap-5 relative z-10">
-            {/* Card 1: Prayer Timings */}
+          {/* Hero Feature Trio (Dignified Architectural Cards) */}
+          <div className="w-full max-w-6xl mx-auto mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+            {/* Card 1 */}
             <div
               onClick={() => setCurrentView('dashboard')}
-              className="p-6 rounded-3xl bg-white/10 backdrop-blur-xl border border-amber-200/20 hover:border-amber-400/50 shadow-2xl transition-all duration-300 hover:-translate-y-2 hover:shadow-gold-glow cursor-pointer group"
+              className="p-7 rounded-3xl bg-forest-800/80 backdrop-blur-md border border-gold/20 hover:border-gold/50 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400/30 to-amber-200/10 border border-amber-300/30 flex items-center justify-center text-amber-300 mb-4 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-forest-900 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 transition-transform">
+                <Globe className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold font-serif text-ivory group-hover:text-gold transition-colors">
+                250+ Sovereign Nations
+              </h3>
+              <p className="mt-2 text-sm text-ivory/70 leading-relaxed font-light">
+                Connected directly to REST Countries v3.1 and OpenStreetMap Photon for instant city and capital resolution.
+              </p>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold">
+                <span>View Coverage</span>
+                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </div>
+
+            {/* Card 2 */}
+            <div
+              onClick={() => {
+                setMethod(4);
+                setCurrentView('dashboard');
+              }}
+              className="p-7 rounded-3xl bg-forest-800/80 backdrop-blur-md border border-gold/20 hover:border-gold/50 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-forest-900 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 transition-transform">
                 <Clock className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-bold font-serif text-white group-hover:text-amber-300 transition-colors">
-                Prayer Timings
-              </h2>
-              <p className="mt-2 text-sm text-slate-300 leading-relaxed font-light">
-                Accurate global Salah schedules, live ticking digital clocks, and dynamic countdowns covering all 250+ world countries and territories.
+              <h3 className="text-xl font-bold font-serif text-ivory group-hover:text-gold transition-colors">
+                Split-Second Precision
+              </h3>
+              <p className="mt-2 text-sm text-ivory/70 leading-relaxed font-light">
+                5 international calculation conventions with independent Asr juristic school selection (Shafi vs. Hanafi).
               </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                <span>Open Timings</span>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold">
+                <span>Configure Fiqh</span>
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
 
-            {/* Card 2: Qibla Finder */}
+            {/* Card 3 */}
             <div
               onClick={() => setIsQiblaModalOpen(true)}
-              className="p-6 rounded-3xl bg-white/10 backdrop-blur-xl border border-amber-200/20 hover:border-amber-400/50 shadow-2xl transition-all duration-300 hover:-translate-y-2 hover:shadow-gold-glow cursor-pointer group"
+              className="p-7 rounded-3xl bg-forest-800/80 backdrop-blur-md border border-gold/20 hover:border-gold/50 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-400/30 to-emerald-200/10 border border-emerald-300/30 flex items-center justify-center text-emerald-300 mb-4 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-forest-900 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 transition-transform">
                 <Compass className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-bold font-serif text-white group-hover:text-amber-300 transition-colors">
-                Qibla Finder
-              </h2>
-              <p className="mt-2 text-sm text-slate-300 leading-relaxed font-light">
-                Instant directional bearing to the Holy Kaaba in Makkah calculated directly from any GPS coordinate.
+              <h3 className="text-xl font-bold font-serif text-ivory group-hover:text-gold transition-colors">
+                Great-Circle Qibla
+              </h3>
+              <p className="mt-2 text-sm text-ivory/70 leading-relaxed font-light">
+                Trigonometric bearing accurately computed from your latitude and longitude to the Holy Kaaba in Makkah.
               </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                <span>View Compass</span>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold">
+                <span>Open Compass</span>
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
+          </div>
+        </section>
 
-            {/* Card 3: Daily Duas */}
-            <div
-              onClick={() => setIsDuaModalOpen(true)}
-              className="p-6 rounded-3xl bg-white/10 backdrop-blur-xl border border-amber-200/20 hover:border-amber-400/50 shadow-2xl transition-all duration-300 hover:-translate-y-2 hover:shadow-gold-glow cursor-pointer group"
+        {/* ============================================================ */}
+        {/* SECTION: WORLD PRAYER TIMINGS PREVIEW */}
+        {/* ============================================================ */}
+        <section id="world-timings" className="py-24 px-4 sm:px-6 max-w-7xl mx-auto w-full">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+            <div>
+              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+                GLOBAL SYNCHRONIZATION
+              </span>
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory mt-4">
+                Prayer Times Around the World
+              </h2>
+              <p className="mt-2 text-ivory/70 text-sm sm:text-base font-light max-w-xl">
+                Experience instantaneous prayer calculations across diverse IANA timezones and sovereign jurisdictions.
+              </p>
+            </div>
+
+            <button
+              onClick={() => setCurrentView('dashboard')}
+              className="px-5 py-2.5 rounded-xl border border-gold/30 hover:bg-gold/10 text-gold text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 self-start md:self-auto"
             >
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-yellow-400/30 to-amber-200/10 border border-yellow-300/30 flex items-center justify-center text-yellow-300 mb-4 group-hover:scale-110 transition-transform">
-                <BookOpen className="w-6 h-6" />
-              </div>
-              <h2 className="text-xl font-bold font-serif text-white group-hover:text-amber-300 transition-colors">
-                Daily Duas
-              </h2>
-              <p className="mt-2 text-sm text-slate-300 leading-relaxed font-light">
-                Authentic supplications with clear Arabic scripts, English transliteration, and spiritual benefits.
-              </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                <span>Read Supplications</span>
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section id="features" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto w-full">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-bold tracking-widest uppercase text-amber-400 bg-amber-400/10 px-3 py-1 rounded-full border border-amber-400/20">
-              ENGINEERED FOR EXCELLENCE
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-serif font-extrabold text-white mt-4">
-              Astronomical Precision Meets Islamic Tradition
-            </h2>
-            <p className="mt-4 text-slate-300 text-sm sm:text-base font-light">
-              Meeqat.io leverages official astronomical calculation standards verified across major Islamic authorities worldwide.
-            </p>
+              <span>Explore All 250+ Countries</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-amber-400/30 transition-all">
-              <Layers className="w-8 h-8 text-amber-400 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-2 font-serif">5 Global Fiqhi Methods</h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Seamlessly toggle between Umm al-Qura (Makkah), Karachi (Hanafi), ISNA (North America), Muslim World League, and Egyptian General Authority.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {POPULAR_CITIES.map((item) => {
+              // Calculate current local time in that timezone
+              let cityTimeStr;
+              try {
+                cityTimeStr = new Intl.DateTimeFormat('en-US', {
+                  timeZone: item.timezone,
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true
+                }).format(currentTime);
+              } catch {
+                cityTimeStr = currentTime.toLocaleTimeString();
+              }
 
-            <div className="p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-amber-400/30 transition-all">
-              <Globe className="w-8 h-8 text-amber-400 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-2 font-serif">Worldwide 250+ Countries</h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Instant autocomplete and timing calculations for all 250 countries and capitals via REST Countries and Aladhan APIs.
-              </p>
-            </div>
-
-            <div className="p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-amber-400/30 transition-all">
-              <Navigation className="w-8 h-8 text-amber-400 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-2 font-serif">Instant GPS Discovery</h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                One-tap geolocation locks onto your coordinates wherever you travel across the globe without manual configuration.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* About Section (Warm Ivory Contrast Background) */}
-        <section id="about" className="bg-[#FAF7F0] text-slate-900 py-24 px-4 sm:px-6 relative">
-          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left: Stylized Islamic Arch Frame with Emerald & Gold Border */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-md aspect-[3/4] p-3 rounded-[3rem] bg-gradient-to-tr from-[#06281E] via-[#0A362A] to-amber-700/60 shadow-2xl">
-                <div className="w-full h-full rounded-[2.5rem] bg-[#06281E] border-2 border-amber-400/40 p-6 flex flex-col justify-between items-center text-center relative overflow-hidden">
-                  <div className="absolute inset-0 bg-radial-gradient from-amber-400/10 via-transparent to-transparent pointer-events-none" />
-                  
-                  <div className="mt-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300 mx-auto mb-4">
-                      <Compass className="w-8 h-8 stroke-[2.2]" />
+              return (
+                <div
+                  key={item.city}
+                  className="p-6 rounded-3xl bg-forest-800/60 border border-white/10 hover:border-gold/40 shadow-subtle hover:shadow-elevated transition-all flex flex-col justify-between"
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-2xl">{item.flag}</span>
+                        <h4 className="text-xl font-bold font-serif text-ivory">{item.city}</h4>
+                      </div>
+                      <p className="text-xs text-ivory/60 mt-0.5">{item.country}</p>
                     </div>
-                    <span className="text-xs uppercase tracking-widest font-bold text-amber-300">
-                      The Holy Sanctuary
+
+                    <div className="text-right">
+                      <span className="text-xs text-gold font-mono font-bold block">{cityTimeStr}</span>
+                      <span className="text-[10px] text-sage tracking-wider uppercase">Local Time</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-ivory/75">
+                    <span>{item.timezone}</span>
+                    <button
+                      onClick={() => {
+                        setSelectedLocation({
+                          city: item.city,
+                          country: item.country,
+                          displayName: `${item.city}, ${item.country}`,
+                          coords: null,
+                          isCapitalNotice: false,
+                          representedCountry: item.country
+                        });
+                        setCurrentView('dashboard');
+                      }}
+                      className="text-gold font-semibold hover:underline flex items-center gap-1"
+                    >
+                      <span>View Schedule</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* SECTION: PRECISION & FIQH METHODOLOGIES */}
+        {/* ============================================================ */}
+        <section id="precision" className="py-24 px-4 sm:px-6 bg-forest-900 border-y border-white/10">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-5 space-y-6">
+              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+                THEOLOGICAL ACCURACY
+              </span>
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory leading-tight">
+                Architected for Fiqh Rigor
+              </h2>
+              <p className="text-ivory/75 text-base leading-relaxed font-light">
+                Unlike generic prayer clocks that confuse solar angle conventions with shadow-ratio rulings, Meeqat.io treats <strong>Calculation Methodologies</strong> and <strong>Asr Juristic Schools</strong> as independent parameters.
+              </p>
+
+              <div className="space-y-4 pt-2">
+                <div className="p-4 rounded-2xl bg-forest-800/70 border border-white/10">
+                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
+                    <SlidersHorizontal className="w-4 h-4" />
+                    <span>5 International Solar Conventions</span>
+                  </div>
+                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
+                    Umm al-Qura (Makkah), University of Karachi, ISNA (North America), Muslim World League (MWL), and Egyptian General Authority of Survey.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-forest-800/70 border border-white/10">
+                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
+                    <Scale className="w-4 h-4" />
+                    <span>Independent Asr Shadow Rules</span>
+                  </div>
+                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
+                    Toggle freely between Shafi/Maliki/Hanbali standard (1x shadow length) and Hanafi ruling (2x shadow length).
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Visual Graphic: Classical Solar Curve & Prayer Times */}
+            <div className="lg:col-span-7 flex justify-center">
+              <div className="w-full max-w-lg p-6 sm:p-8 rounded-3xl bg-forest-800/80 border border-gold/25 shadow-elevated">
+                <div className="flex items-center justify-between pb-4 border-b border-white/10">
+                  <div className="flex items-center gap-2.5">
+                    <Compass className="w-5 h-5 text-gold" />
+                    <span className="font-serif font-bold text-ivory">Astronomical Salah Cycle</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-gold px-2 py-0.5 rounded bg-forest-900 border border-gold/30">
+                    Live Engine
+                  </span>
+                </div>
+
+                <div className="py-6 grid grid-cols-5 gap-2 text-center">
+                  {PRAYER_DETAILS.map(p => {
+                    const IconComp = p.icon;
+                    return (
+                      <div key={p.key} className="p-3 rounded-2xl bg-forest-900/60 border border-white/5 flex flex-col items-center">
+                        <IconComp className="w-5 h-5 text-gold mb-2" />
+                        <span className="text-xs font-bold text-ivory">{p.name}</span>
+                        <span className="text-[10px] text-sage mt-0.5">{p.arabic}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="text-xs text-ivory/60 text-center font-light leading-relaxed">
+                  Calculated using spherical trigonometry based on the sun's depression angle below the horizon and the observer's geographic coordinates.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* SECTION: QIBLA & SACRED DIRECTION */}
+        {/* ============================================================ */}
+        <section id="qibla" className="py-24 px-4 sm:px-6 max-w-7xl mx-auto w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Visual Architectural Frame with Compass */}
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="relative w-full max-w-sm aspect-[4/5] p-3 rounded-[2.5rem] bg-gradient-to-tr from-forest-900 via-forest-800 to-gold/30 shadow-elevated border border-gold/30">
+                <div className="w-full h-full rounded-[2rem] bg-forest-900 border border-gold/30 p-6 flex flex-col justify-between items-center text-center relative overflow-hidden">
+                  <div className="mt-4">
+                    <span className="text-[11px] uppercase tracking-widest font-bold text-gold">Sacred Alignment</span>
+                    <h3 className="text-2xl font-serif font-bold text-ivory mt-1">Direct to the Kaaba</h3>
+                  </div>
+
+                  {/* Compass Display */}
+                  <div className="relative w-40 h-40 flex items-center justify-center rounded-full border-2 border-gold/30 bg-forest-800/50 shadow-inner">
+                    <div className="absolute top-2 text-[10px] font-bold text-gold">N</div>
+                    <div className="absolute bottom-2 text-[10px] font-bold text-ivory/50">S</div>
+                    <div className="absolute left-2 text-[10px] font-bold text-ivory/50">W</div>
+                    <div className="absolute right-2 text-[10px] font-bold text-ivory/50">E</div>
+
+                    <div
+                      className="w-1 h-28 bg-transparent relative flex flex-col justify-between items-center transition-transform duration-700 ease-out"
+                      style={{ transform: `rotate(${qiblaAngle}deg)` }}
+                    >
+                      <div className="w-2.5 h-12 bg-gradient-to-t from-gold-dark to-gold rounded-full shadow-md shadow-gold/40" />
+                      <div className="w-2 h-12 bg-sage rounded-full opacity-50" />
+                    </div>
+                    <div className="w-3.5 h-3.5 rounded-full bg-gold border-2 border-forest-900 z-10" />
+                  </div>
+
+                  <div className="mb-2">
+                    <span className="text-xs text-ivory/70">Bearing from {selectedLocation.city}:</span>
+                    <p className="text-xl font-bold font-mono text-gold mt-0.5">{qiblaAngle}° True North</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Text Description */}
+            <div className="lg:col-span-7 space-y-6">
+              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+                DIRECTIONAL PRECISION
+              </span>
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory leading-tight">
+                Align with the Sacred Center Anywhere on Earth
+              </h2>
+              <p className="text-ivory/80 text-base leading-relaxed font-light">
+                Whether standing in Reykjavik, Jakarta, or Toronto, Meeqat.io solves the Great-Circle forward azimuth equation from your exact geographic coordinates to the Holy Kaaba in Makkah (21.4225° N, 39.8262° E).
+              </p>
+
+              <div className="pt-2 flex flex-wrap gap-4">
+                <button
+                  onClick={() => setIsQiblaModalOpen(true)}
+                  className="px-6 py-3.5 rounded-2xl bg-gold hover:bg-gold-light text-forest font-bold text-sm tracking-wide shadow-gold-subtle transition-all flex items-center gap-2"
+                >
+                  <Compass className="w-4 h-4 text-forest" />
+                  <span>Open Full Qibla Tool</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* SECTION: DAILY DUAS & SACRED REMINDERS */}
+        {/* ============================================================ */}
+        <section id="duas" className="py-24 px-4 sm:px-6 bg-forest-900 border-t border-white/10">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center max-w-2xl mx-auto mb-16">
+              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+                SPIRITUAL MINDFULNESS
+              </span>
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory mt-4">
+                Authentic Daily Duas
+              </h2>
+              <p className="mt-2 text-ivory/70 text-sm sm:text-base font-light">
+                Elevate your daily routine with curated prophetic supplications presented with clear Arabic script and translation.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {CURATED_DUAS.map((dua, idx) => (
+                <div
+                  key={idx}
+                  className="p-7 rounded-3xl bg-forest-800/70 border border-white/10 hover:border-gold/30 shadow-subtle flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="text-[11px] font-bold text-gold uppercase tracking-wider block mb-3">
+                      {dua.title}
                     </span>
-                    <h3 className="text-2xl font-serif font-black text-white mt-1">
-                      Makkah Al-Mukarramah
-                    </h3>
+                    <p className="text-lg text-right font-serif font-bold text-ivory leading-loose mb-4">
+                      {dua.arabic}
+                    </p>
+                  </div>
+                  <p className="text-xs text-ivory/75 font-light leading-relaxed pt-3 border-t border-white/10">
+                    "{dua.translation}"
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-10 text-center">
+              <button
+                onClick={() => setIsDuaModalOpen(true)}
+                className="px-6 py-3 rounded-xl border border-gold/30 hover:bg-gold/10 text-gold text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>View Full Duas Library</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================ */}
+        {/* SECTION: ABOUT MEEQAT (WARM IVORY EDITORIAL CONTRAST) */}
+        {/* ============================================================ */}
+        <section id="about" className="bg-ivory text-forest py-24 px-4 sm:px-6 relative">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Left: Vision Text */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-forest/10 border border-forest/20 text-forest text-xs font-bold w-fit">
+                <Award className="w-4 h-4 text-gold-dark" />
+                <span>ORGANIZATION & VISION</span>
+              </div>
+
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-forest tracking-tight leading-tight">
+                Designed for the Modern <br />
+                <span className="text-emeraldDark">Global Muslim Community</span>
+              </h2>
+
+              <p className="text-forest/80 text-base sm:text-lg leading-relaxed font-normal">
+                Developed under <strong>QuantumLogicsLabs</strong> by <strong>@Azka786-ui</strong>, Meeqat.io was built to deliver enterprise-grade performance and exquisite aesthetic beauty for a sacred daily practice.
+              </p>
+
+              <div className="grid grid-cols-3 gap-6 pt-6 border-t border-forest/15 text-center">
+                <div>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-forest font-serif">250+</div>
+                  <div className="text-xs text-forest/70 font-medium mt-1">Countries Supported</div>
+                </div>
+                <div>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-forest font-serif">5</div>
+                  <div className="text-xs text-forest/70 font-medium mt-1">Fiqhi Standards</div>
+                </div>
+                <div>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-forest font-serif">100%</div>
+                  <div className="text-xs text-forest/70 font-medium mt-1">Open & Free</div>
+                </div>
+              </div>
+
+              <div className="pt-4 flex items-center gap-4">
+                <button
+                  onClick={() => setCurrentView('dashboard')}
+                  className="px-7 py-3.5 rounded-2xl bg-forest hover:bg-forest-700 text-ivory font-bold text-sm tracking-wide shadow-elevated transition-all flex items-center gap-2"
+                >
+                  <span>Open Live App</span>
+                  <ArrowRight className="w-4 h-4 text-gold" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Architectural Tile Frame */}
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="relative w-full max-w-md aspect-[3/4] p-3 rounded-[3rem] bg-gradient-to-tr from-forest via-emeraldDark to-gold/40 shadow-2xl">
+                <div className="w-full h-full rounded-[2.5rem] bg-forest border-2 border-gold/40 p-6 sm:p-8 flex flex-col justify-between items-center text-center text-ivory">
+                  <div className="mt-4">
+                    <div className="w-14 h-14 rounded-2xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold mx-auto mb-4">
+                      <Compass className="w-7 h-7 stroke-[2.2]" />
+                    </div>
+                    <span className="text-xs uppercase tracking-widest font-bold text-gold">The Holy Sanctuary</span>
+                    <h3 className="text-2xl font-serif font-bold text-ivory mt-1">Makkah Al-Mukarramah</h3>
                   </div>
 
-                  <div className="py-6 border-y border-amber-300/20 w-full my-auto text-amber-100/90 text-sm font-light space-y-2">
-                    <p className="font-serif italic text-lg text-amber-300">"Indeed, prayer has been decreed upon the believers at specified times."</p>
-                    <p className="text-xs text-amber-200/60 font-sans tracking-wide">— Surah An-Nisa (4:103)</p>
+                  <div className="py-6 border-y border-gold/20 text-ivory/85 text-sm space-y-2">
+                    <p className="font-serif italic text-lg text-gold">
+                      "Indeed, prayer has been decreed upon the believers at specified times."
+                    </p>
+                    <p className="text-xs text-ivory/60 font-sans tracking-wide">— Surah An-Nisa (4:103)</p>
                   </div>
 
-                  <div className="mb-4">
-                    <span className="inline-block px-4 py-1.5 rounded-full bg-amber-400 text-[#06281E] text-xs font-extrabold tracking-wider">
+                  <div className="mb-2">
+                    <span className="inline-block px-4 py-1 rounded-full bg-gold text-forest text-xs font-bold tracking-wider">
                       PRIMARY MEQAT
                     </span>
                   </div>
                 </div>
               </div>
             </div>
-
-            {/* Right: Vision & Overview */}
-            <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#06281E]/10 border border-[#06281E]/20 text-[#06281E] text-xs font-bold w-fit">
-                <Award className="w-4 h-4 text-amber-600" />
-                <span>ABOUT MEEQAT.IO</span>
-              </div>
-
-              <h2 className="text-3xl sm:text-5xl font-serif font-extrabold text-[#06281E] tracking-tight leading-tight">
-                Designed for the Modern <br />
-                <span className="text-amber-600">Global Muslim Ummah</span>
-              </h2>
-
-              <p className="text-slate-600 text-base sm:text-lg leading-relaxed font-normal">
-                "Meeqat" (مِيْقَات) refers to the divine boundaries of time and location. Meeqat.io bridges century-old astronomical tradition with modern digital precision, giving you clean, distraction-free access to daily prayer timings wherever you are in the world.
-              </p>
-
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200 text-center">
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#06281E] font-serif">250+</div>
-                  <div className="text-xs text-slate-500 font-medium mt-0.5">Countries & Capitals</div>
-                </div>
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#06281E] font-serif">5</div>
-                  <div className="text-xs text-slate-500 font-medium mt-0.5">Fiqhi Jurisdictions</div>
-                </div>
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#06281E] font-serif">100%</div>
-                  <div className="text-xs text-slate-500 font-medium mt-0.5">Free & Privacy-First</div>
-                </div>
-              </div>
-
-              <div className="pt-4 flex flex-wrap items-center gap-4">
-                <button
-                  onClick={() => setCurrentView('dashboard')}
-                  className="px-6 py-3.5 rounded-xl bg-[#06281E] hover:bg-[#0A362A] text-white font-bold text-sm tracking-wide shadow-lg transition-all flex items-center gap-2"
-                >
-                  <span>Explore Dashboard</span>
-                  <ArrowRight className="w-4 h-4 text-amber-400" />
-                </button>
-              </div>
-            </div>
           </div>
         </section>
 
-        {/* Landing Page Footer */}
-        <footer className="w-full border-t border-white/10 py-10 bg-[#06281E]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-slate-400">
+        {/* ============================================================ */}
+        {/* FOOTER */}
+        {/* ============================================================ */}
+        <footer className="w-full border-t border-white/10 py-10 bg-forest-900 text-ivory/60 text-xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-amber-400 text-[#06281E] flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-xl bg-gold text-forest flex items-center justify-center font-bold">
                 <Compass className="w-4 h-4" />
               </div>
-              <span className="font-serif font-bold text-white text-base">Meeqat.io</span>
-              <span>• Spiritual Precision</span>
+              <span className="font-serif font-bold text-ivory text-base">Meeqat.io</span>
+              <span>• Luxury Islamic Technology Experience</span>
             </div>
 
-            <p className="text-xs text-slate-400 flex items-center gap-1">
-              Crafted by @Azka786-ui (QuantumLogicsLabs) for the global Muslim community • Powered by Aladhan & REST Countries APIs
+            <p className="text-center md:text-right">
+              Crafted by <strong>@Azka786-ui</strong> under <strong>QuantumLogicsLabs</strong> • Powered by Aladhan, REST Countries & OpenStreetMap Photon APIs
             </p>
 
             <button
               onClick={() => setCurrentView('dashboard')}
-              className="text-xs font-semibold text-amber-300 hover:text-amber-200 underline"
+              className="text-gold hover:underline font-semibold"
             >
-              Direct Dashboard Access →
+              Go to Dashboard →
             </button>
           </div>
         </footer>
 
-        {/* ==================================================== */}
-        {/* LUXURY GLASS SIGN-IN MODAL */}
-        {/* ==================================================== */}
+        {/* ============================================================ */}
+        {/* REDESIGNED SIGN-IN MODAL: LUXURY SPLIT-SCREEN LAYOUT */}
+        {/* ============================================================ */}
         {isSignInModalOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-900/80 backdrop-blur-md animate-fade-in"
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsSignInModalOpen(false);
             }}
           >
-            <div className="w-full max-w-md rounded-3xl bg-[#06281E]/95 border border-amber-300/30 p-6 sm:p-8 shadow-2xl relative text-white">
+            <div className="w-full max-w-3xl rounded-[2rem] bg-forest-900 border border-gold/30 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 relative text-ivory">
               {/* Close Button */}
               <button
                 onClick={() => setIsSignInModalOpen(false)}
-                className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                className="absolute top-4 right-4 z-20 p-2 rounded-full text-ivory/70 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close sign in modal"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="text-center mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300 mx-auto mb-3">
-                  <User className="w-6 h-6" />
+              {/* Left Side: Architectural Imagery & Sacred Reminder */}
+              <div className="hidden md:flex md:col-span-5 relative flex-col justify-between p-8 bg-cover bg-center overflow-hidden"
+                style={{
+                  backgroundImage: `url('https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1200&q=85')`
+                }}
+              >
+                <div className="absolute inset-0 bg-gradient-to-t from-forest-900 via-forest/80 to-forest-900/90 -z-10" />
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-gold text-forest flex items-center justify-center mb-4">
+                    <Compass className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-2xl font-serif font-bold text-ivory">Meeqat.io</h3>
+                  <p className="text-xs text-gold mt-0.5">Spiritual Precision</p>
                 </div>
-                <h3 className="text-2xl font-serif font-bold text-white">
-                  Welcome to Meeqat.io
-                </h3>
-                <p className="text-xs text-slate-300 mt-1">
-                  Enter your name for a personalized prayer experience.
-                </p>
+
+                <div className="py-4 border-t border-white/15">
+                  <p className="text-xs text-ivory/85 italic font-serif leading-relaxed">
+                    "Establish prayer at the decline of the sun until the darkness of the night."
+                  </p>
+                  <p className="text-[10px] text-sage-light mt-1.5 font-sans">— Surah Al-Isra (17:78)</p>
+                </div>
               </div>
 
-              <form onSubmit={handleSignInSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">
-                    Your Name
-                  </label>
-                  <input
-                    type="text"
-                    value={inputName}
-                    onChange={(e) => setInputName(e.target.value)}
-                    placeholder="e.g., Tariq or Aisha"
-                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-                  />
+              {/* Right Side: Clean Sign-In Form */}
+              <div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center bg-forest-800/90">
+                <div className="mb-6">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/10 text-gold text-xs font-semibold mb-2">
+                    <User className="w-3.5 h-3.5" />
+                    <span>PERSONALIZED ACCESS</span>
+                  </div>
+                  <h3 className="text-2xl sm:text-3xl font-serif font-bold text-ivory">Welcome In</h3>
+                  <p className="text-xs text-ivory/70 mt-1">
+                    Enter your name for personalized greetings across your prayer dashboard.
+                  </p>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">
-                    Email Address (Optional)
-                  </label>
-                  <input
-                    type="email"
-                    value={inputEmail}
-                    onChange={(e) => setInputEmail(e.target.value)}
-                    placeholder="you@domain.com"
-                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-                  />
-                </div>
+                <form onSubmit={handleSignInSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-gold uppercase tracking-wider mb-1.5">
+                      Your Name
+                    </label>
+                    <input
+                      type="text"
+                      value={inputName}
+                      onChange={(e) => setInputName(e.target.value)}
+                      placeholder="e.g., Tariq or Aisha"
+                      className="w-full px-4 py-3 rounded-xl bg-forest-900 border border-white/15 text-ivory placeholder-ivory/40 text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
+                    />
+                  </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-[#06281E] font-bold text-sm tracking-wide shadow-gold-glow hover:shadow-gold-hover transition-all active:scale-98"
-                >
-                  Enter Dashboard
-                </button>
+                  <div>
+                    <label className="block text-xs font-semibold text-gold uppercase tracking-wider mb-1.5">
+                      Email Address <span className="text-ivory/40 font-normal lowercase">(optional)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={inputEmail}
+                      onChange={(e) => setInputEmail(e.target.value)}
+                      placeholder="you@domain.com"
+                      className="w-full px-4 py-3 rounded-xl bg-forest-900 border border-white/15 text-ivory placeholder-ivory/40 text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
+                    />
+                  </div>
 
-                <div className="relative flex py-2 items-center">
-                  <div className="flex-grow border-t border-white/15"></div>
-                  <span className="flex-shrink mx-3 text-[11px] text-slate-400 uppercase tracking-widest">Or</span>
-                  <div className="flex-grow border-t border-white/15"></div>
-                </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3.5 rounded-xl bg-gold hover:bg-gold-light text-forest font-bold text-sm tracking-wide shadow-gold-subtle transition-all active:scale-98 mt-2"
+                  >
+                    Enter Dashboard
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleContinueAsGuest}
-                  className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-slate-200 text-xs sm:text-sm font-semibold transition-all"
-                >
-                  Continue as Guest
-                </button>
-              </form>
+                  <div className="relative flex py-2 items-center">
+                    <div className="flex-grow border-t border-white/10"></div>
+                    <span className="flex-shrink mx-3 text-[11px] text-ivory/40 uppercase tracking-widest">Or</span>
+                    <div className="flex-grow border-t border-white/10"></div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleContinueAsGuest}
+                    className="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-ivory text-xs sm:text-sm font-semibold transition-all"
+                  >
+                    Continue as Guest
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         )}
 
-        {/* ==================================================== */}
-        {/* INTERACTIVE QIBLA MODAL */}
-        {/* ==================================================== */}
+        {/* QIBLA MODAL */}
         {isQiblaModalOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-900/80 backdrop-blur-md animate-fade-in"
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsQiblaModalOpen(false);
             }}
           >
-            <div className="w-full max-w-md rounded-3xl bg-[#06281E] border border-amber-300/30 p-6 sm:p-8 text-white relative text-center">
+            <div className="w-full max-w-md rounded-3xl bg-forest-900 border border-gold/30 p-6 sm:p-8 text-ivory relative text-center shadow-2xl">
               <button
                 onClick={() => setIsQiblaModalOpen(false)}
-                className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                className="absolute top-5 right-5 p-2 rounded-full text-ivory/60 hover:text-white hover:bg-white/10 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300 mx-auto mb-3">
+              <div className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold mx-auto mb-3">
                 <Compass className="w-6 h-6" />
               </div>
-              <h3 className="text-2xl font-serif font-bold text-white">Qibla Direction</h3>
-              <p className="text-xs text-slate-300 mt-1">
+              <h3 className="text-2xl font-serif font-bold text-ivory">Qibla Direction</h3>
+              <p className="text-xs text-ivory/70 mt-1">
                 Direction to the Holy Kaaba from {selectedLocation.displayName || selectedLocation.city}
               </p>
 
               {/* Compass Graphic */}
-              <div className="my-8 relative w-48 h-48 mx-auto flex items-center justify-center rounded-full border-2 border-amber-400/40 bg-white/5 shadow-inner">
-                <div className="absolute top-2 text-xs font-bold text-amber-300">N</div>
-                <div className="absolute bottom-2 text-xs font-bold text-slate-400">S</div>
-                <div className="absolute left-2 text-xs font-bold text-slate-400">W</div>
-                <div className="absolute right-2 text-xs font-bold text-slate-400">E</div>
+              <div className="my-8 relative w-48 h-48 mx-auto flex items-center justify-center rounded-full border-2 border-gold/30 bg-forest-800/60 shadow-inner">
+                <div className="absolute top-2 text-xs font-bold text-gold">N</div>
+                <div className="absolute bottom-2 text-xs font-bold text-ivory/40">S</div>
+                <div className="absolute left-2 text-xs font-bold text-ivory/40">W</div>
+                <div className="absolute right-2 text-xs font-bold text-ivory/40">E</div>
                 
-                {/* Needle */}
                 <div
                   className="w-1 h-36 bg-transparent relative flex flex-col justify-between items-center transition-transform duration-700 ease-out"
                   style={{ transform: `rotate(${qiblaAngle}deg)` }}
                 >
-                  <div className="w-3 h-14 bg-gradient-to-t from-amber-500 to-amber-300 rounded-full shadow-md shadow-amber-400/50" />
-                  <div className="w-2.5 h-14 bg-slate-500 rounded-full opacity-60" />
+                  <div className="w-3 h-14 bg-gradient-to-t from-gold-dark to-gold rounded-full shadow-md shadow-gold/50" />
+                  <div className="w-2.5 h-14 bg-sage rounded-full opacity-60" />
                 </div>
-                <div className="w-4 h-4 rounded-full bg-amber-400 border-2 border-[#06281E] z-10" />
+                <div className="w-4 h-4 rounded-full bg-gold border-2 border-forest-900 z-10" />
               </div>
 
-              <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
-                <p className="text-xs text-slate-300">Calculated Bearing</p>
-                <p className="text-2xl font-black text-amber-300 font-mono mt-0.5">{qiblaAngle}° from True North</p>
+              <div className="p-3.5 rounded-2xl bg-forest-800 border border-white/10">
+                <p className="text-xs text-ivory/60">Calculated Azimuth</p>
+                <p className="text-2xl font-black text-gold font-mono mt-0.5">{qiblaAngle}° from True North</p>
               </div>
 
               <button
@@ -1065,7 +1468,7 @@ export default function App() {
                   setIsQiblaModalOpen(false);
                   setCurrentView('dashboard');
                 }}
-                className="mt-6 w-full py-3 rounded-xl bg-amber-400 text-[#06281E] font-bold text-sm"
+                className="mt-6 w-full py-3 rounded-xl bg-gold text-forest font-bold text-sm"
               >
                 Go to Prayer Dashboard
               </button>
@@ -1073,44 +1476,42 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================================================== */}
-        {/* INTERACTIVE DAILY DUAS MODAL */}
-        {/* ==================================================== */}
+        {/* DAILY DUAS MODAL */}
         {isDuaModalOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-900/80 backdrop-blur-md animate-fade-in"
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsDuaModalOpen(false);
             }}
           >
-            <div className="w-full max-w-lg rounded-3xl bg-[#06281E] border border-amber-300/30 p-6 sm:p-8 text-white relative">
+            <div className="w-full max-w-lg rounded-3xl bg-forest-900 border border-gold/30 p-6 sm:p-8 text-ivory relative shadow-2xl">
               <button
                 onClick={() => setIsDuaModalOpen(false)}
-                className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                className="absolute top-5 right-5 p-2 rounded-full text-ivory/60 hover:text-white hover:bg-white/10 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
 
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+                <div className="w-10 h-10 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold">
                   <BookOpen className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-serif font-bold text-white">Curated Daily Duas</h3>
-                  <p className="text-xs text-slate-300">Essential supplications for peace & protection</p>
+                  <h3 className="text-xl font-serif font-bold text-ivory">Curated Daily Duas</h3>
+                  <p className="text-xs text-ivory/70">Essential supplications for peace & guidance</p>
                 </div>
               </div>
 
               <div className="space-y-4 max-h-96 overflow-y-auto custom-scrollbar pr-1">
                 {CURATED_DUAS.map((item, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl bg-white/10 border border-white/15">
-                    <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block mb-2">
+                  <div key={idx} className="p-4 rounded-2xl bg-forest-800 border border-white/10">
+                    <span className="text-xs font-bold text-gold uppercase tracking-wider block mb-2">
                       {item.title}
                     </span>
-                    <p className="text-base text-right font-serif text-amber-100 font-bold leading-loose tracking-wide">
+                    <p className="text-base text-right font-serif text-ivory font-bold leading-loose tracking-wide">
                       {item.arabic}
                     </p>
-                    <p className="text-xs text-slate-300 mt-2 font-light leading-relaxed">
+                    <p className="text-xs text-ivory/75 mt-2 font-light leading-relaxed">
                       "{item.translation}"
                     </p>
                   </div>
@@ -1119,7 +1520,7 @@ export default function App() {
 
               <button
                 onClick={() => setIsDuaModalOpen(false)}
-                className="mt-6 w-full py-3 rounded-xl bg-amber-400 text-[#06281E] font-bold text-sm"
+                className="mt-6 w-full py-3 rounded-xl bg-gold text-forest font-bold text-sm"
               >
                 Close
               </button>
@@ -1135,65 +1536,59 @@ export default function App() {
   // RENDER: MAIN PRAYER TIMINGS DASHBOARD VIEW
   // ==========================================
   return (
-    <div className="min-h-screen text-slate-800 flex flex-col justify-between selection:bg-emerald-600 selection:text-white relative overflow-x-hidden font-sans">
-      {/* Ambient background glows */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10">
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-emerald-300/20 rounded-full blur-3xl animate-pulse-gentle" />
-        <div className="absolute top-1/4 -right-32 w-96 h-96 bg-amber-300/20 rounded-full blur-3xl animate-pulse-gentle" style={{ animationDelay: '1.2s' }} />
-        <div className="absolute -bottom-32 left-1/3 w-96 h-96 bg-teal-200/25 rounded-full blur-3xl" />
-      </div>
+    <div className="min-h-screen text-forest bg-ivory flex flex-col justify-between selection:bg-gold selection:text-forest relative overflow-x-hidden font-sans">
 
-      {/* Main Container */}
+      {/* Main Dashboard Container */}
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col gap-6">
 
-        {/* 1. TOP NAVBAR */}
-        <header className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+        {/* 1. TOP DASHBOARD NAVBAR */}
+        <header className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-forest/10">
           {/* Logo Badge & Navigation */}
           <div className="flex items-center gap-3.5 group cursor-pointer" onClick={() => setCurrentView('landing')}>
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform duration-300">
+            <div className="w-12 h-12 rounded-2xl bg-forest text-gold flex items-center justify-center shadow-subtle group-hover:scale-105 transition-transform">
               <Compass className="w-6 h-6 stroke-[2.2]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 bg-clip-text text-transparent font-serif">
+                <span className="text-2xl font-bold tracking-tight font-serif text-forest">
                   Meeqat.io
                 </span>
-                <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-forest text-gold border border-gold/30">
                   Dashboard
                 </span>
               </div>
-              <p className="text-xs font-medium text-slate-500 tracking-wide">
+              <p className="text-xs font-medium text-forest/70 tracking-wide">
                 {user.isLoggedIn ? (
-                  <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                    <Heart className="w-3 h-3 fill-emerald-600 text-emerald-600 inline" />
+                  <span className="text-emeraldDark font-semibold flex items-center gap-1">
+                    <Heart className="w-3 h-3 fill-emeraldDark text-emeraldDark inline" />
                     Assalamu Alaikum, {user.name}
                   </span>
                 ) : (
-                  'Accurate Worldwide Islamic Prayer Timings'
+                  'Global Islamic Prayer Engine'
                 )}
               </p>
             </div>
           </div>
 
-          {/* Action Tools: Back to Home, My Location, Fiqhi Selector, Qibla & Share */}
+          {/* Action Tools: Back to Home, My Location, Fiqhi Method, Asr School, Qibla & Share */}
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-end">
             {/* Back to Home Button */}
             <button
               onClick={() => setCurrentView('landing')}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition-all"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-ivory-50 border border-forest/15 text-forest text-xs sm:text-sm font-semibold shadow-subtle transition-all"
               title="Return to Landing Page"
             >
-              <ArrowLeft className="w-4 h-4 text-slate-500" />
+              <ArrowLeft className="w-4 h-4 text-forest/70" />
               <span>Back to Home</span>
             </button>
 
             {/* Qibla Modal Button */}
             <button
               onClick={() => setIsQiblaModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs sm:text-sm font-semibold shadow-sm transition-all"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-forest text-gold hover:bg-forest-700 text-xs sm:text-sm font-semibold shadow-subtle transition-all"
               title="Open Qibla Direction Compass"
             >
-              <Compass className="w-4 h-4 text-amber-600" />
+              <Compass className="w-4 h-4 text-gold" />
               <span className="hidden sm:inline">Qibla</span>
             </button>
 
@@ -1201,30 +1596,49 @@ export default function App() {
             <button
               onClick={handleMyLocation}
               disabled={geoLocating}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/90 hover:bg-emerald-50/80 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-700 text-xs sm:text-sm font-semibold shadow-sm transition-all duration-200 active:scale-95 disabled:opacity-60"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-ivory-50 border border-forest/15 text-forest text-xs sm:text-sm font-semibold shadow-subtle transition-all active:scale-95 disabled:opacity-60"
               title="Detect prayer times via GPS coordinates"
             >
               {geoLocating ? (
-                <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
+                <RefreshCw className="w-4 h-4 animate-spin text-emeraldDark" />
               ) : (
-                <Navigation className="w-4 h-4 text-emerald-600 fill-emerald-600/20" />
+                <Navigation className="w-4 h-4 text-emeraldDark" />
               )}
               <span>{geoLocating ? 'Locating...' : 'My Location'}</span>
             </button>
 
-            {/* Fiqhi Method Selector */}
+            {/* Calculation Method Selector */}
             <div className="relative group">
-              <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/90 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm hover:border-slate-300 transition-colors">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 hidden sm:inline" />
-                <span className="text-slate-500 text-xs hidden lg:inline">Method:</span>
+              <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-forest/15 text-forest text-xs sm:text-sm font-semibold shadow-subtle">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-forest/60 hidden sm:inline" />
+                <span className="text-forest/60 text-xs hidden lg:inline">Method:</span>
                 <select
                   value={method}
                   onChange={(e) => setMethod(Number(e.target.value))}
-                  className="bg-transparent font-medium text-slate-800 text-xs sm:text-sm focus:outline-none cursor-pointer pr-1"
+                  className="bg-transparent font-medium text-forest text-xs sm:text-sm focus:outline-none cursor-pointer pr-1"
                 >
                   {CALCULATION_METHODS.map(m => (
-                    <option key={m.id} value={m.id} className="text-slate-800 py-1">
+                    <option key={m.id} value={m.id} className="text-forest py-1">
                       {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Asr Juristic School Selector */}
+            <div className="relative group">
+              <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-forest/15 text-forest text-xs sm:text-sm font-semibold shadow-subtle">
+                <Scale className="w-3.5 h-3.5 text-forest/60 hidden sm:inline" />
+                <span className="text-forest/60 text-xs hidden lg:inline">Asr:</span>
+                <select
+                  value={school}
+                  onChange={(e) => setSchool(Number(e.target.value))}
+                  className="bg-transparent font-medium text-forest text-xs sm:text-sm focus:outline-none cursor-pointer pr-1"
+                >
+                  {ASR_SCHOOLS.map(s => (
+                    <option key={s.id} value={s.id} className="text-forest py-1">
+                      {s.name}
                     </option>
                   ))}
                 </select>
@@ -1234,83 +1648,102 @@ export default function App() {
             {/* Share link button */}
             <button
               onClick={handleShare}
-              className="p-2.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-800 shadow-sm transition-all"
+              className="p-2.5 rounded-xl bg-white hover:bg-ivory-50 border border-forest/15 text-forest shadow-subtle transition-all"
               title="Share Meeqat.io"
             >
-              {isCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
+              {isCopied ? <Check className="w-4 h-4 text-emeraldDark" /> : <Share2 className="w-4 h-4" />}
             </button>
           </div>
         </header>
 
-        {/* 2. SMART SEARCH BAR WITH AUTO-SUGGESTIONS (250+ COUNTRIES & CAPITALS) */}
+        {/* 2. SMART SEARCH BAR (WITH 250+ COUNTRIES, CAPITALS & PHOTON AUTOCOMPLETE) */}
         <section className="relative w-full z-30" ref={searchContainerRef}>
           <form onSubmit={handleCustomSearchSubmit} className="relative flex items-center">
-            <div className="absolute left-4 text-slate-400 pointer-events-none flex items-center">
-              <Search className="w-5 h-5 text-emerald-600/80" />
+            <div className="absolute left-4 text-forest/50 pointer-events-none flex items-center">
+              <Search className="w-5 h-5 text-forest" />
             </div>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchFocused(true)}
-              placeholder="Search 250+ worldwide countries, capitals or any city (e.g. China, Brazil, Tokyo)..."
-              className="w-full pl-12 pr-28 py-3.5 sm:py-4 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 hover:border-emerald-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 text-slate-800 placeholder-slate-400 text-sm sm:text-base font-medium shadow-sm transition-all duration-200"
+              placeholder="Search 250+ countries, capitals or any city worldwide (e.g. China, Beijing, São Paulo)..."
+              className="w-full pl-12 pr-28 py-3.5 sm:py-4 rounded-2xl bg-white border border-forest/15 hover:border-forest/40 focus:border-forest focus:ring-4 focus:ring-forest/5 text-forest placeholder-forest/40 text-sm sm:text-base font-medium shadow-subtle transition-all"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-24 p-1 text-slate-400 hover:text-slate-600 rounded-md"
+                className="absolute right-24 p-1 text-forest/40 hover:text-forest rounded-md"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
             <button
               type="submit"
-              className="absolute right-2.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-xs sm:text-sm shadow-sm hover:shadow transition-all duration-200 active:scale-95"
+              className="absolute right-2.5 px-4 py-2 rounded-xl bg-forest hover:bg-forest-700 text-gold font-semibold text-xs sm:text-sm shadow-subtle transition-all active:scale-95"
             >
               Search
             </button>
           </form>
 
-          {/* Auto-Suggestions Dropdown */}
+          {/* Autocomplete Dropdown */}
           {isSearchFocused && (
-            <div className="absolute left-0 right-0 mt-2 bg-white/95 backdrop-blur-lg border border-slate-200 rounded-2xl shadow-xl overflow-hidden max-h-80 overflow-y-auto custom-scrollbar z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-              <div className="p-2 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <span>{searchQuery ? `Matching Global Locations` : `Major Cities & Countries`}</span>
-                <span>{filteredSuggestions.length} found</span>
+            <div className="absolute left-0 right-0 mt-2 bg-white border border-forest/15 rounded-2xl shadow-elevated overflow-hidden max-h-80 overflow-y-auto custom-scrollbar z-50 animate-fade-in">
+              <div className="p-2.5 border-b border-forest/10 flex items-center justify-between bg-ivory-50 text-[11px] font-semibold uppercase tracking-wider text-forest/60">
+                <span className="flex items-center gap-1.5">
+                  {isSearchingCities ? (
+                    <>
+                      <RefreshCw className="w-3 h-3 animate-spin text-forest" />
+                      Searching worldwide locations...
+                    </>
+                  ) : searchQuery ? (
+                    'Matching Countries & Cities'
+                  ) : (
+                    'Quick Selection: Popular Cities'
+                  )}
+                </span>
+                <span>{combinedSuggestions.length} available</span>
               </div>
-              {filteredSuggestions.length > 0 ? (
-                <div className="py-1 divide-y divide-slate-100">
-                  {filteredSuggestions.map((item, idx) => (
+
+              {combinedSuggestions.length > 0 ? (
+                <div className="py-1 divide-y divide-forest/5">
+                  {combinedSuggestions.map((item, idx) => (
                     <button
                       key={`${item.city}-${item.country}-${idx}`}
                       type="button"
-                      onClick={() => handleSelectCity(item)}
-                      className="w-full px-4 py-2.5 text-left flex items-center justify-between hover:bg-emerald-50/70 transition-colors group"
+                      onClick={() => handleSelectSuggestion(item)}
+                      className="w-full px-4 py-2.5 text-left flex items-center justify-between hover:bg-ivory-50 transition-colors group"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-xl">{item.flag}</span>
+                        <span className="text-xl shrink-0">{item.flag || '📍'}</span>
                         <div>
-                          <p className="text-sm font-semibold text-slate-800 group-hover:text-emerald-700">
-                            {item.city === item.country ? item.country : `${item.city}, ${item.country}`}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {item.country} • <span className="text-slate-400">{item.city}</span>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold text-forest group-hover:text-emeraldDark">
+                              {item.displayName || `${item.city}, ${item.country}`}
+                            </p>
+                            {item.isCapitalNotice && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-forest/10 text-forest border border-forest/20">
+                                Capital
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-forest/60">
+                            {item.sublabel || `${item.country}`}
                           </p>
                         </div>
                       </div>
-                      <span className="text-xs font-medium text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="text-xs font-medium text-emeraldDark opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                         Select →
                       </span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <div className="p-6 text-center text-slate-500 text-sm">
+                <div className="p-6 text-center text-forest/60 text-sm">
                   <p>Searching for "{searchQuery}"...</p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Press <span className="font-semibold text-emerald-600">Enter</span> to query Aladhan Global Astronomical Database directly.
+                  <p className="text-xs text-forest/40 mt-1">
+                    Press <span className="font-semibold text-forest">Enter</span> to query Aladhan Astronomical API directly for this location.
                   </p>
                 </div>
               )}
@@ -1318,18 +1751,36 @@ export default function App() {
           )}
         </section>
 
+        {/* Informational Banner: Country Capital Representation Notice */}
+        {selectedLocation.isCapitalNotice && (
+          <div className="px-4 py-2.5 rounded-2xl bg-white border border-forest/15 text-forest text-xs flex items-center justify-between gap-3 shadow-subtle animate-fade-in">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-gold-dark shrink-0" />
+              <span>
+                <strong>Country-level search:</strong> Timings are calculated for capital city <strong>{selectedLocation.city}</strong> representing {selectedLocation.representedCountry || selectedLocation.country}. For other regions (e.g. Shanghai, Lahore), search the specific city name.
+              </span>
+            </div>
+            <button
+              onClick={() => setSelectedLocation(prev => ({ ...prev, isCapitalNotice: false }))}
+              className="text-forest/60 hover:text-forest font-bold p-1"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Error Alert Display */}
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start justify-between gap-3 shadow-sm animate-in fade-in duration-300">
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start justify-between gap-3 shadow-subtle animate-fade-in">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-sm">Notice: {error}</p>
-                <p className="text-xs text-rose-600 mt-0.5">Showing reliable astronomical schedule or please choose a major city.</p>
+                <p className="text-xs text-rose-600 mt-0.5">Showing reliable astronomical schedule or please select a major city.</p>
               </div>
             </div>
             <button
-              onClick={() => handleSelectCity(MAJOR_CITIES[0])}
+              onClick={() => handleSelectSuggestion(POPULAR_CITIES[0])}
               className="px-3 py-1 bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg shrink-0"
             >
               Reset to Makkah
@@ -1337,42 +1788,37 @@ export default function App() {
           </div>
         )}
 
-        {/* 3. HERO STATUS BANNER (3-COLUMN VIP GLASS CARD) */}
-        <section className="bg-white/85 backdrop-blur-md border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-glass hover:shadow-glass-hover transition-all duration-300 relative overflow-hidden">
-          {/* Subtle watermark badge */}
-          <div className="absolute -right-8 -bottom-8 text-slate-100/60 pointer-events-none select-none">
-            <Compass className="w-64 h-64 -rotate-12" />
-          </div>
-
+        {/* 3. HERO STATUS BANNER (3-COLUMN LUXURY EDITORIAL CARD) */}
+        <section className="bg-white border border-forest/15 rounded-3xl p-6 sm:p-8 shadow-elevated transition-all relative overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center relative z-10">
             {/* Left Column: Location & Dates */}
             <div className="md:col-span-4 flex flex-col justify-center space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100/80 border border-emerald-200/80 text-emerald-800 text-xs font-bold w-fit">
-                <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest/10 border border-forest/20 text-forest text-xs font-bold w-fit">
+                <MapPin className="w-3.5 h-3.5 text-emeraldDark" />
                 <span>ACTIVE MEQAT</span>
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-bold font-serif text-forest tracking-tight flex items-center gap-2">
                   <span>{selectedLocation.displayName || selectedLocation.city}</span>
                 </h1>
-                <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
-                  Timezone: <span className="font-semibold text-slate-700">{timezone}</span>
+                <p className="text-xs sm:text-sm font-medium text-forest/60 mt-0.5">
+                  Timezone: <span className="font-semibold text-forest">{timezone}</span>
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex flex-col gap-1.5 text-xs sm:text-sm">
-                <div className="flex items-center gap-2 text-slate-700">
-                  <Calendar className="w-4 h-4 text-emerald-600" />
+              <div className="pt-2 border-t border-forest/10 flex flex-col gap-1.5 text-xs sm:text-sm">
+                <div className="flex items-center gap-2 text-forest/80">
+                  <Calendar className="w-4 h-4 text-emeraldDark" />
                   <span className="font-semibold">
                     {prayerData?.date?.gregorian?.weekday?.en}, {prayerData?.date?.readable}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-amber-700 font-medium">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <div className="flex items-center gap-2 text-gold-dark font-medium">
+                  <Sparkles className="w-3.5 h-3.5 text-gold" />
                   <span>
                     {prayerData?.date?.hijri?.day} {prayerData?.date?.hijri?.month?.en} {prayerData?.date?.hijri?.year} {prayerData?.date?.hijri?.designation?.abbreviated}
-                    <span className="text-slate-400 text-xs ml-1 font-normal">
+                    <span className="text-forest/40 text-xs ml-1 font-normal">
                       ({prayerData?.date?.hijri?.month?.ar})
                     </span>
                   </span>
@@ -1381,40 +1827,38 @@ export default function App() {
             </div>
 
             {/* Center Column: Live Ticking Local Digital Clock */}
-            <div className="md:col-span-4 flex flex-col items-center justify-center text-center py-4 px-2 border-y md:border-y-0 md:border-x border-slate-100">
-              <div className="flex items-center gap-1.5 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">
-                <Clock className="w-4 h-4 text-emerald-600" />
+            <div className="md:col-span-4 flex flex-col items-center justify-center text-center py-4 px-2 border-y md:border-y-0 md:border-x border-forest/10">
+              <div className="flex items-center gap-1.5 text-forest/60 text-xs font-semibold uppercase tracking-wider mb-2">
+                <Clock className="w-4 h-4 text-emeraldDark" />
                 <span>Current Local City Time</span>
               </div>
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 font-mono">
+              <div className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-forest font-mono">
                 {formattedLocalTime}
               </div>
-              <span className="mt-2 text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
+              <span className="mt-2 text-[11px] font-medium text-forest/70 bg-ivory px-2.5 py-0.5 rounded-full border border-forest/15">
                 Synchronized with {timezone}
               </span>
             </div>
 
-            {/* Right Column: Rich Emerald-to-Teal Countdown to Next Prayer */}
+            {/* Right Column: Deep Forest Green Countdown to Next Prayer */}
             <div className="md:col-span-4">
-              <div className="bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 text-white rounded-2xl p-5 sm:p-6 shadow-lg shadow-emerald-600/25 relative overflow-hidden group">
-                <div className="absolute -top-10 -right-10 w-28 h-28 bg-white/10 rounded-full blur-xl group-hover:scale-125 transition-transform duration-500" />
-                
+              <div className="bg-forest text-ivory rounded-2xl p-5 sm:p-6 shadow-elevated border border-gold/30 relative overflow-hidden group">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-100/90 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-gold flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-gold animate-ping" />
                     NEXT PRAYER
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-white/20 text-white text-xs font-bold tracking-wide">
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 text-ivory text-xs font-bold tracking-wide">
                     {nextPrayerInfo.nextName}
                   </span>
                 </div>
 
                 <div className="flex items-baseline justify-between">
                   <div>
-                    <h3 className="text-2xl font-black tracking-tight text-white font-serif">
+                    <h3 className="text-2xl font-black tracking-tight text-ivory font-serif">
                       {nextPrayerInfo.nextName}
                     </h3>
-                    <p className="text-xs text-emerald-100/80 mt-0.5">
+                    <p className="text-xs text-ivory/70 mt-0.5">
                       Scheduled at {format12Hour(prayerData?.timings?.[nextPrayerInfo.nextName])}
                     </p>
                   </div>
@@ -1422,8 +1866,8 @@ export default function App() {
 
                 {/* Countdown Timer */}
                 <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between">
-                  <span className="text-xs text-emerald-100 font-medium">Starts in:</span>
-                  <div className="text-xl sm:text-2xl font-black font-mono text-amber-300 tracking-wider">
+                  <span className="text-xs text-ivory/70 font-medium">Starts in:</span>
+                  <div className="text-xl sm:text-2xl font-bold font-mono text-gold tracking-wider">
                     {nextPrayerInfo.hours}h {nextPrayerInfo.minutes}m {nextPrayerInfo.seconds}s
                   </div>
                 </div>
@@ -1436,12 +1880,12 @@ export default function App() {
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <h2 className="text-lg font-bold font-serif text-forest flex items-center gap-2">
                 <span>Daily Prayer Timings</span>
-                {loading && <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />}
+                {loading && <RefreshCw className="w-4 h-4 animate-spin text-forest" />}
               </h2>
-              <p className="text-xs text-slate-500">
-                Astronomically calculated based on the selected fiqh jurisdiction
+              <p className="text-xs text-forest/60">
+                Astronomically calculated via Aladhan API • Asr school: <strong>{school === 1 ? 'Hanafi' : 'Shafi / Standard'}</strong>
               </p>
             </div>
           </div>
@@ -1457,17 +1901,17 @@ export default function App() {
               return (
                 <div
                   key={prayer.key}
-                  className={`relative rounded-3xl p-5 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between ${
+                  className={`relative rounded-3xl p-5 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${
                     isNext
-                      ? 'bg-gradient-to-b from-emerald-50/90 to-white border-2 border-emerald-500 shadow-glow-emerald ring-2 ring-emerald-400/30'
-                      : 'bg-white/85 backdrop-blur-md border border-slate-200/80 hover:border-slate-300 shadow-sm hover:shadow-md'
+                      ? 'bg-white border-2 border-forest shadow-elevated ring-2 ring-forest/10'
+                      : 'bg-white border border-forest/15 hover:border-forest/30 shadow-subtle'
                   }`}
                 >
                   {/* Top-right Upcoming Badge */}
                   {isNext && (
                     <div className="absolute -top-3 right-4">
-                      <span className="bg-amber-500 text-white font-extrabold text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full shadow-sm flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      <span className="bg-forest text-gold font-bold text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full shadow-subtle border border-gold/40 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
                         UPCOMING
                       </span>
                     </div>
@@ -1477,19 +1921,19 @@ export default function App() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-base font-bold ${isNext ? 'text-emerald-900' : 'text-slate-800'}`}>
+                        <span className={`text-base font-bold font-serif ${isNext ? 'text-forest' : 'text-forest/90'}`}>
                           {prayer.name}
                         </span>
                       </div>
-                      <span className="text-xs font-semibold text-slate-600 block mt-0.5 font-sans">
+                      <span className="text-xs font-semibold text-forest/70 block mt-0.5 font-sans">
                         {prayer.arabic}
                       </span>
                     </div>
 
                     <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
                       isNext
-                        ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                        : 'bg-slate-100 text-slate-600 group-hover:text-emerald-600 group-hover:bg-emerald-50'
+                        ? 'bg-forest text-gold shadow-subtle'
+                        : 'bg-ivory text-forest/70 group-hover:text-forest'
                     }`}>
                       <IconComponent className="w-5 h-5" />
                     </div>
@@ -1498,28 +1942,28 @@ export default function App() {
                   {/* Body: Formatted 12-hour Time */}
                   <div className="mt-6">
                     {loading ? (
-                      <div className="h-8 bg-slate-200/70 animate-pulse rounded-lg w-28" />
+                      <div className="h-8 bg-ivory animate-pulse rounded-lg w-28" />
                     ) : (
                       <div className="flex items-baseline gap-1.5">
                         <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-                          isNext ? 'text-emerald-700' : 'text-slate-900'
+                          isNext ? 'text-forest' : 'text-forest'
                         }`}>
                           {formattedTime.split(' ')[0]}
                         </span>
                         <span className={`text-xs font-bold uppercase ${
-                          isNext ? 'text-emerald-600' : 'text-slate-500'
+                          isNext ? 'text-gold-dark' : 'text-forest/60'
                         }`}>
                           {formattedTime.split(' ')[1]}
                         </span>
                       </div>
                     )}
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      24h standard: <span className="font-mono font-medium text-slate-600">{rawTime || '--:--'}</span>
+                    <p className="text-[11px] text-forest/60 mt-1">
+                      24h standard: <span className="font-mono font-medium text-forest/80">{rawTime || '--:--'}</span>
                     </p>
                   </div>
 
                   {/* Footer Description */}
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="mt-4 pt-3 border-t border-forest/10 flex items-center justify-between text-[11px] text-forest/60">
                     <span>{prayer.description}</span>
                   </div>
                 </div>
@@ -1529,15 +1973,15 @@ export default function App() {
 
           {/* Sunrise Pill Connector */}
           <div className="flex justify-center pt-2">
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-amber-50/90 border border-amber-200/90 text-amber-900 text-xs font-semibold shadow-sm hover:shadow transition-all">
-              <Sunrise className="w-4 h-4 text-amber-600" />
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-forest/15 text-forest text-xs font-semibold shadow-subtle">
+              <Sunrise className="w-4 h-4 text-gold-dark" />
               <span>
                 Sunrise (Shuruq / الشروق):{' '}
-                <strong className="text-amber-950 font-bold">
+                <strong className="text-forest font-bold">
                   {format12Hour(prayerData?.timings?.Sunrise)}
                 </strong>
               </span>
-              <span className="text-[10px] text-amber-700/80 bg-amber-100/70 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] text-forest/70 bg-ivory px-2 py-0.5 rounded-full border border-forest/10">
                 Solar Zenith Mark
               </span>
             </div>
@@ -1545,14 +1989,14 @@ export default function App() {
         </section>
 
         {/* 5. QUICK POPULAR CITIES BAR */}
-        <section className="bg-white/80 backdrop-blur-md border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <section className="bg-white border border-forest/15 rounded-2xl p-4 sm:p-5 shadow-subtle">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-            <span className="text-xs font-bold tracking-wider uppercase text-slate-500 flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="text-xs font-bold tracking-wider uppercase text-forest/70 flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-forest" />
               Quick Select Popular Cities
             </span>
-            <span className="text-[11px] text-slate-500">
-              Instant one-click sync
+            <span className="text-[11px] text-forest/60">
+              {isCountriesLoaded ? `Global database active (250+ countries loaded)` : `Worldwide database`}
             </span>
           </div>
 
@@ -1563,11 +2007,11 @@ export default function App() {
                 <button
                   key={item.city}
                   type="button"
-                  onClick={() => handleSelectCity(item)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm active:scale-95 ${
+                  onClick={() => handleSelectSuggestion(item)}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-subtle active:scale-95 ${
                     isActive
-                      ? 'bg-emerald-600 text-white shadow-emerald-600/30 hover:bg-emerald-700'
-                      : 'bg-white/90 border border-slate-200/90 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/60'
+                      ? 'bg-forest text-gold shadow-elevated'
+                      : 'bg-ivory border border-forest/15 text-forest hover:border-forest/40'
                   }`}
                 >
                   <span>{item.flag}</span>
@@ -1581,30 +2025,30 @@ export default function App() {
       </div>
 
       {/* FOOTER */}
-      <footer className="w-full border-t border-slate-200/80 py-6 mt-6 bg-white/40 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <footer className="w-full border-t border-forest/15 py-6 mt-6 bg-white text-xs text-forest/70">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('landing')}>
-            <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-forest text-gold flex items-center justify-center">
               <Compass className="w-3.5 h-3.5" />
             </div>
-            <span className="font-bold text-slate-800">Meeqat.io</span>
+            <span className="font-bold text-forest font-serif">Meeqat.io</span>
             <span>• Global Islamic Prayer Engine</span>
           </div>
 
           <div className="flex items-center gap-4">
-            <button onClick={() => setIsQiblaModalOpen(true)} className="hover:text-emerald-700 font-medium">
+            <button onClick={() => setIsQiblaModalOpen(true)} className="hover:text-forest font-medium">
               Qibla Compass
             </button>
-            <button onClick={() => setIsDuaModalOpen(true)} className="hover:text-emerald-700 font-medium">
+            <button onClick={() => setIsDuaModalOpen(true)} className="hover:text-forest font-medium">
               Daily Duas
             </button>
-            <button onClick={() => setCurrentView('landing')} className="hover:text-emerald-700 font-medium">
+            <button onClick={() => setCurrentView('landing')} className="hover:text-forest font-medium">
               Landing Page
             </button>
           </div>
 
           <p className="text-center sm:text-right">
-            Calculated via Aladhan & REST Countries APIs • Verified against international fiqh standards
+            Calculated via Aladhan, REST Countries & OpenStreetMap Photon APIs
           </p>
         </div>
       </footer>
@@ -1612,52 +2056,52 @@ export default function App() {
       {/* DASHBOARD MODAL OVERLAYS (Qibla Compass & Daily Duas) */}
       {isQiblaModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-900/80 backdrop-blur-md animate-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsQiblaModalOpen(false);
           }}
         >
-          <div className="w-full max-w-md rounded-3xl bg-[#06281E] border border-amber-300/30 p-6 sm:p-8 text-white relative text-center">
+          <div className="w-full max-w-md rounded-3xl bg-forest-900 border border-gold/30 p-6 sm:p-8 text-ivory relative text-center shadow-2xl">
             <button
               onClick={() => setIsQiblaModalOpen(false)}
-              className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              className="absolute top-5 right-5 p-2 rounded-full text-ivory/60 hover:text-white hover:bg-white/10 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300 mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold mx-auto mb-3">
               <Compass className="w-6 h-6" />
             </div>
-            <h3 className="text-2xl font-serif font-bold text-white">Qibla Direction</h3>
-            <p className="text-xs text-slate-300 mt-1">
+            <h3 className="text-2xl font-serif font-bold text-ivory">Qibla Direction</h3>
+            <p className="text-xs text-ivory/70 mt-1">
               Direction to the Holy Kaaba from {selectedLocation.displayName || selectedLocation.city}
             </p>
 
             {/* Compass Graphic */}
-            <div className="my-8 relative w-48 h-48 mx-auto flex items-center justify-center rounded-full border-2 border-amber-400/40 bg-white/5 shadow-inner">
-              <div className="absolute top-2 text-xs font-bold text-amber-300">N</div>
-              <div className="absolute bottom-2 text-xs font-bold text-slate-400">S</div>
-              <div className="absolute left-2 text-xs font-bold text-slate-400">W</div>
-              <div className="absolute right-2 text-xs font-bold text-slate-400">E</div>
+            <div className="my-8 relative w-48 h-48 mx-auto flex items-center justify-center rounded-full border-2 border-gold/30 bg-forest-800/60 shadow-inner">
+              <div className="absolute top-2 text-xs font-bold text-gold">N</div>
+              <div className="absolute bottom-2 text-xs font-bold text-ivory/40">S</div>
+              <div className="absolute left-2 text-xs font-bold text-ivory/40">W</div>
+              <div className="absolute right-2 text-xs font-bold text-ivory/40">E</div>
               
               <div
                 className="w-1 h-36 bg-transparent relative flex flex-col justify-between items-center transition-transform duration-700 ease-out"
                 style={{ transform: `rotate(${qiblaAngle}deg)` }}
               >
-                <div className="w-3 h-14 bg-gradient-to-t from-amber-500 to-amber-300 rounded-full shadow-md shadow-amber-400/50" />
-                <div className="w-2.5 h-14 bg-slate-500 rounded-full opacity-60" />
+                <div className="w-3 h-14 bg-gradient-to-t from-gold-dark to-gold rounded-full shadow-md shadow-gold/50" />
+                <div className="w-2.5 h-14 bg-sage rounded-full opacity-60" />
               </div>
-              <div className="w-4 h-4 rounded-full bg-amber-400 border-2 border-[#06281E] z-10" />
+              <div className="w-4 h-4 rounded-full bg-gold border-2 border-forest-900 z-10" />
             </div>
 
-            <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
-              <p className="text-xs text-slate-300">Calculated Bearing</p>
-              <p className="text-2xl font-black text-amber-300 font-mono mt-0.5">{qiblaAngle}° from True North</p>
+            <div className="p-3.5 rounded-2xl bg-forest-800 border border-white/10">
+              <p className="text-xs text-ivory/60">Calculated Azimuth</p>
+              <p className="text-2xl font-black text-gold font-mono mt-0.5">{qiblaAngle}° from True North</p>
             </div>
 
             <button
               onClick={() => setIsQiblaModalOpen(false)}
-              className="mt-6 w-full py-3 rounded-xl bg-amber-400 text-[#06281E] font-bold text-sm"
+              className="mt-6 w-full py-3 rounded-xl bg-gold text-forest font-bold text-sm"
             >
               Done
             </button>
@@ -1667,39 +2111,39 @@ export default function App() {
 
       {isDuaModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-900/80 backdrop-blur-md animate-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsDuaModalOpen(false);
           }}
         >
-          <div className="w-full max-w-lg rounded-3xl bg-[#06281E] border border-amber-300/30 p-6 sm:p-8 text-white relative">
+          <div className="w-full max-w-lg rounded-3xl bg-forest-900 border border-gold/30 p-6 sm:p-8 text-ivory relative shadow-2xl">
             <button
               onClick={() => setIsDuaModalOpen(false)}
-              className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              className="absolute top-5 right-5 p-2 rounded-full text-ivory/60 hover:text-white hover:bg-white/10 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+              <div className="w-10 h-10 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-xl font-serif font-bold text-white">Curated Daily Duas</h3>
-                <p className="text-xs text-slate-300">Essential supplications for peace & protection</p>
+                <h3 className="text-xl font-serif font-bold text-ivory">Curated Daily Duas</h3>
+                <p className="text-xs text-ivory/70">Essential supplications for peace & protection</p>
               </div>
             </div>
 
             <div className="space-y-4 max-h-96 overflow-y-auto custom-scrollbar pr-1">
               {CURATED_DUAS.map((item, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-white/10 border border-white/15">
-                  <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block mb-2">
+                <div key={idx} className="p-4 rounded-2xl bg-forest-800 border border-white/10">
+                  <span className="text-xs font-bold text-gold uppercase tracking-wider block mb-2">
                     {item.title}
                   </span>
-                  <p className="text-base text-right font-serif text-amber-100 font-bold leading-loose tracking-wide">
+                  <p className="text-base text-right font-serif text-ivory font-bold leading-loose tracking-wide">
                     {item.arabic}
                   </p>
-                  <p className="text-xs text-slate-300 mt-2 font-light leading-relaxed">
+                  <p className="text-xs text-ivory/75 mt-2 font-light leading-relaxed">
                     "{item.translation}"
                   </p>
                 </div>
@@ -1708,7 +2152,7 @@ export default function App() {
 
             <button
               onClick={() => setIsDuaModalOpen(false)}
-              className="mt-6 w-full py-3 rounded-xl bg-amber-400 text-[#06281E] font-bold text-sm"
+              className="mt-6 w-full py-3 rounded-xl bg-gold text-forest font-bold text-sm"
             >
               Close
             </button>
