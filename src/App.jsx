@@ -17,17 +17,12 @@ import {
   Globe,
   RefreshCw,
   AlertCircle,
-  Check,
-  Share2,
   SlidersHorizontal,
   ArrowRight,
   ArrowLeft,
-  User,
-  LogIn,
   BookOpen,
   Award,
   ChevronRight,
-  Heart,
   Scale,
   Building2,
   Menu
@@ -209,8 +204,17 @@ function getCountryFlagEmoji(code) {
 }
 
 export default function App() {
-  // Navigation & View Mode: 'landing' or 'dashboard'
-  const [currentView, setCurrentView] = useState('landing');
+  // Navigation & View Mode: 'landing' or 'dashboard' (Publicly accessible)
+  const [currentView, setCurrentView] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash;
+      if (hash === '#dashboard' || hash.startsWith('#dashboard')) {
+        return 'dashboard';
+      }
+    }
+    return 'landing';
+  });
+
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   // Worldwide 250+ Countries Database (from REST Countries API & bundled verified dataset)
@@ -220,17 +224,6 @@ export default function App() {
   // Photon City Suggestions (from OpenStreetMap Photon API)
   const [photonSuggestions, setPhotonSuggestions] = useState([]);
   const [isSearchingCities, setIsSearchingCities] = useState(false);
-
-  // User Authentication State
-  const [user, setUser] = useState({
-    name: '',
-    email: '',
-    isLoggedIn: false,
-    isGuest: true
-  });
-  const [isSignInModalOpen, setIsSignInModalOpen] = useState(false);
-  const [inputName, setInputName] = useState('');
-  const [inputEmail, setInputEmail] = useState('');
 
   // Interactive Feature Modals
   const [isQiblaModalOpen, setIsQiblaModalOpen] = useState(false);
@@ -258,7 +251,6 @@ export default function App() {
   // Search input state
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [isCopied, setIsCopied] = useState(false);
   const searchContainerRef = useRef(null);
 
   // Live ticking clock state
@@ -302,6 +294,27 @@ export default function App() {
     fetchCountries();
     return () => {
       isMounted = false;
+    };
+  }, []);
+
+  // Hash Routing Listener: allows direct public navigation between landing and dashboard
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      if (hash === '#dashboard' || hash.startsWith('#dashboard')) {
+        setCurrentView('dashboard');
+      } else {
+        setCurrentView('landing');
+      }
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleHashChange);
+
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handleHashChange);
     };
   }, []);
 
@@ -718,36 +731,34 @@ export default function App() {
     }
   }, [prayerData, currentTime, timezone]);
 
-  // Copy shareable link
-  const handleShare = () => {
-    navigator.clipboard?.writeText(window.location.href);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2500);
+  // Direct Dashboard Navigation Entrypoint (Public Access)
+  const handleDashboardEntry = (targetCity = null) => {
+    if (targetCity) {
+      setSelectedLocation({
+        city: targetCity.city,
+        country: targetCity.country,
+        displayName: `${targetCity.city}, ${targetCity.country}`,
+        coords: null,
+        isCapitalNotice: false,
+        representedCountry: targetCity.country
+      });
+    }
+
+    setCurrentView('dashboard');
+    if (window.location.hash !== '#dashboard') {
+      window.location.hash = '#dashboard';
+    }
   };
 
-  // Sign In Action
-  const handleSignInSubmit = (e) => {
-    if (e) e.preventDefault();
-    const finalName = inputName.trim() || 'Brother';
-    setUser({
-      name: finalName,
-      email: inputEmail.trim(),
-      isLoggedIn: true,
-      isGuest: false
-    });
-    setIsSignInModalOpen(false);
-    setCurrentView('dashboard');
-  };
-
-  const handleContinueAsGuest = () => {
-    setUser({
-      name: 'Traveler',
-      email: '',
-      isLoggedIn: true,
-      isGuest: true
-    });
-    setIsSignInModalOpen(false);
-    setCurrentView('dashboard');
+  // Safe Navigation Back to Home
+  const handleBackToHome = () => {
+    setCurrentView('landing');
+    if (window.location.hash) {
+      window.location.hash = '';
+      if (window.history.replaceState) {
+        window.history.replaceState({ view: 'landing' }, '', window.location.pathname);
+      }
+    }
   };
 
   // Calculate approximate Qibla bearing from coordinates
@@ -802,18 +813,10 @@ export default function App() {
             {/* Right: Action CTAs */}
             <div className="flex items-center gap-3">
               <button
-                onClick={() => setIsSignInModalOpen(true)}
-                className="hidden sm:flex text-xs sm:text-sm font-semibold text-ivory/90 hover:text-gold px-3.5 py-2 rounded-xl hover:bg-white/5 transition-all items-center gap-1.5"
-              >
-                <LogIn className="w-4 h-4 text-gold" />
-                <span>Sign In</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentView('dashboard')}
+                onClick={() => handleDashboardEntry()}
                 className="px-4 sm:px-5 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-forest text-xs sm:text-sm font-bold tracking-wide shadow-gold-subtle transition-all duration-300 hover:scale-[1.02] active:scale-95 flex items-center gap-2"
               >
-                <span>Launch App</span>
+                <span>Go to Dashboard</span>
                 <ArrowRight className="w-4 h-4 text-forest" />
               </button>
 
@@ -837,15 +840,16 @@ export default function App() {
               <a href="#qibla" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">Qibla Direction</a>
               <a href="#duas" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">Daily Duas</a>
               <a href="#about" onClick={() => setIsMobileNavOpen(false)} className="py-1.5 text-ivory/90 hover:text-gold">About Meeqat</a>
-              <div className="pt-2 border-t border-white/10 flex items-center justify-between">
+              <div className="pt-2 border-t border-white/10">
                 <button
                   onClick={() => {
                     setIsMobileNavOpen(false);
-                    setIsSignInModalOpen(true);
+                    handleDashboardEntry();
                   }}
-                  className="text-xs font-semibold text-gold py-1"
+                  className="w-full py-2.5 rounded-xl bg-gold text-forest text-xs font-bold flex items-center justify-center gap-2"
                 >
-                  Sign In / Personalized Access
+                  <span>Go to Dashboard</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-forest" />
                 </button>
               </div>
             </div>
@@ -855,77 +859,85 @@ export default function App() {
         {/* ============================================================ */}
         {/* HERO SECTION: CINEMATIC ARCHITECTURAL COMPOSITION */}
         {/* ============================================================ */}
-        <section id="hero" className="relative min-h-[94vh] flex flex-col justify-center items-center px-4 sm:px-6 pt-32 pb-20 overflow-hidden bg-forest-900">
-          {/* High-Resolution Islamic Architectural Backdrop with Subtle Motion */}
+        <section id="hero" className="relative min-h-[96vh] flex flex-col justify-center items-center px-4 sm:px-6 pt-32 pb-24 overflow-hidden bg-forest-950">
+          {/* Layer 0: High-Resolution Islamic Architectural Backdrop */}
           <div
-            className="absolute inset-0 -z-20 bg-cover bg-center filter brightness-95 animate-ken-burns transition-transform duration-1000"
+            className="absolute inset-0 z-0 bg-cover filter brightness-[1.05] contrast-[1.05] transition-all duration-1000 scale-[1.01]"
             style={{
               backgroundImage: `url('/assets/hero-architecture.jpg')`,
+              backgroundPosition: 'center 26%',
             }}
           />
 
-          {/* Calm, Dignified Emerald Gradient Overlay */}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-900/80 to-forest-950/85 backdrop-blur-[1px]" />
+          {/* Layer 1: Carefully Balanced Emerald & Sandstone Architectural Overlays */}
+          {/* Vertical Atmospheric Blend: deeper at top/bottom, luminous in the middle */}
+          <div className="absolute inset-0 z-0 bg-gradient-to-b from-forest-950/85 via-forest-950/30 to-forest-950 pointer-events-none" />
 
-          {/* Subtle Golden Ambient Floating Dust Particles */}
-          <div className="absolute inset-0 -z-10 bg-islamic-pattern opacity-15 pointer-events-none" />
+          {/* Soft Radial Vignette for Editorial Typography Readability & Warmth */}
+          <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_36%,rgba(9,41,31,0.22)_0%,rgba(9,41,31,0.60)_58%,rgba(9,41,31,0.92)_100%)] pointer-events-none" />
+
+          {/* Subtle Warm Golden Geometric Star Pattern Layer */}
+          <div className="absolute inset-0 z-0 bg-islamic-pattern opacity-15 pointer-events-none mix-blend-overlay" />
+
+          {/* Subtle Golden Ambient Light Bloom */}
+          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-gold/10 rounded-full blur-3xl pointer-events-none z-0" />
 
           {/* Hero Main Content */}
           <div className="max-w-4xl mx-auto text-center relative z-10 flex flex-col items-center">
-            {/* Architectural Label */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest-800/80 backdrop-blur-md border border-gold/30 text-gold text-xs sm:text-sm font-semibold tracking-wide mb-8 shadow-subtle">
-              <Sparkles className="w-4 h-4 text-gold" />
-              <span>SPATIAL & CELESTIAL SALAH INTELLIGENCE</span>
+            {/* Architectural Intelligence Badge */}
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest-900/85 backdrop-blur-md border border-gold/40 text-gold text-xs sm:text-sm font-semibold tracking-wide mb-8 shadow-gold-subtle">
+              <Sparkles className="w-3.5 h-3.5 text-gold animate-pulse" />
+              <span className="tracking-widest uppercase text-[11px] font-bold">Spatial & Celestial Salah Intelligence</span>
             </div>
 
-            {/* Primary Headline */}
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-serif font-black tracking-tight text-ivory leading-[1.12]">
+            {/* Primary Headline with Rich Architectural Depth */}
+            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-serif font-black tracking-tight text-ivory leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
               Every Prayer. Every Place. <br />
               <span className="text-gold-gradient italic font-serif">One Meeqat.</span>
             </h1>
 
             {/* Supporting Subtitle */}
-            <p className="mt-6 text-base sm:text-xl text-ivory/85 max-w-2xl font-light leading-relaxed">
+            <p className="mt-6 text-base sm:text-lg md:text-xl text-ivory/90 max-w-2xl font-light leading-relaxed drop-shadow-md">
               Your global companion for prayer times, Qibla direction and meaningful daily moments.
             </p>
 
             {/* Primary & Secondary Action CTAs */}
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <button
-                onClick={() => setCurrentView('dashboard')}
-                className="px-8 py-4 rounded-2xl bg-gold hover:bg-gold-light text-forest font-bold text-sm sm:text-base tracking-wide shadow-gold-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2.5 active:scale-95"
+                onClick={() => handleDashboardEntry()}
+                className="px-8 py-4 rounded-2xl bg-gradient-to-r from-gold via-gold-light to-gold hover:from-gold-light hover:to-gold text-forest font-bold text-sm sm:text-base tracking-wide shadow-gold-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2.5 active:scale-95 group"
               >
                 <span>Open Prayer Times</span>
-                <ArrowRight className="w-5 h-5 text-forest" />
+                <ArrowRight className="w-5 h-5 text-forest group-hover:translate-x-1 transition-transform" />
               </button>
 
               <a
                 href="#world-timings"
-                className="px-7 py-4 rounded-2xl bg-forest-800/85 hover:bg-forest-700/90 border border-gold/25 text-ivory font-semibold text-sm sm:text-base shadow-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2"
+                className="px-7 py-4 rounded-2xl bg-forest-900/80 hover:bg-forest-800/90 backdrop-blur-md border border-gold/30 hover:border-gold/60 text-ivory font-semibold text-sm sm:text-base shadow-subtle transition-all duration-300 hover:-translate-y-0.5 flex items-center gap-2 group"
               >
-                <Globe className="w-4 h-4 text-gold" />
+                <Globe className="w-4 h-4 text-gold group-hover:rotate-12 transition-transform" />
                 <span>Explore Global Cities</span>
               </a>
             </div>
           </div>
 
-          {/* Hero Feature Trio (Dignified Architectural Cards) */}
+          {/* Hero Feature Trio (Frosted Architectural Glass Cards) */}
           <div className="w-full max-w-6xl mx-auto mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
             {/* Card 1 */}
             <div
-              onClick={() => setCurrentView('dashboard')}
-              className="p-7 rounded-3xl bg-forest-800/80 backdrop-blur-md border border-gold/20 hover:border-gold/50 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group"
+              onClick={() => handleDashboardEntry()}
+              className="p-7 rounded-3xl bg-forest-950/65 backdrop-blur-xl border border-gold/25 hover:border-gold/60 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group relative overflow-hidden before:absolute before:top-0 before:left-0 before:right-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-gold/50 before:to-transparent"
             >
-              <div className="w-12 h-12 rounded-2xl bg-forest-900 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-forest-900/90 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 group-hover:border-gold transition-all shadow-subtle">
                 <Globe className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold font-serif text-ivory group-hover:text-gold transition-colors">
                 250+ Sovereign Nations
               </h3>
-              <p className="mt-2 text-sm text-ivory/70 leading-relaxed font-light">
+              <p className="mt-2 text-sm text-ivory/75 leading-relaxed font-light">
                 Connected directly to REST Countries v3.1 and OpenStreetMap Photon for instant city and capital resolution.
               </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold">
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold group-hover:text-gold-light">
                 <span>View Coverage</span>
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -935,20 +947,20 @@ export default function App() {
             <div
               onClick={() => {
                 setMethod(4);
-                setCurrentView('dashboard');
+                handleDashboardEntry();
               }}
-              className="p-7 rounded-3xl bg-forest-800/80 backdrop-blur-md border border-gold/20 hover:border-gold/50 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group"
+              className="p-7 rounded-3xl bg-forest-950/65 backdrop-blur-xl border border-gold/25 hover:border-gold/60 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group relative overflow-hidden before:absolute before:top-0 before:left-0 before:right-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-gold/50 before:to-transparent"
             >
-              <div className="w-12 h-12 rounded-2xl bg-forest-900 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-forest-900/90 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 group-hover:border-gold transition-all shadow-subtle">
                 <Clock className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold font-serif text-ivory group-hover:text-gold transition-colors">
                 Split-Second Precision
               </h3>
-              <p className="mt-2 text-sm text-ivory/70 leading-relaxed font-light">
+              <p className="mt-2 text-sm text-ivory/75 leading-relaxed font-light">
                 5 international calculation conventions with independent Asr juristic school selection (Shafi vs. Hanafi).
               </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold">
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold group-hover:text-gold-light">
                 <span>Configure Fiqh</span>
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -957,18 +969,18 @@ export default function App() {
             {/* Card 3 */}
             <div
               onClick={() => setIsQiblaModalOpen(true)}
-              className="p-7 rounded-3xl bg-forest-800/80 backdrop-blur-md border border-gold/20 hover:border-gold/50 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group"
+              className="p-7 rounded-3xl bg-forest-950/65 backdrop-blur-xl border border-gold/25 hover:border-gold/60 shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group relative overflow-hidden before:absolute before:top-0 before:left-0 before:right-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-gold/50 before:to-transparent"
             >
-              <div className="w-12 h-12 rounded-2xl bg-forest-900 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-forest-900/90 border border-gold/30 flex items-center justify-center text-gold mb-4 group-hover:scale-105 group-hover:border-gold transition-all shadow-subtle">
                 <Compass className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold font-serif text-ivory group-hover:text-gold transition-colors">
                 Great-Circle Qibla
               </h3>
-              <p className="mt-2 text-sm text-ivory/70 leading-relaxed font-light">
+              <p className="mt-2 text-sm text-ivory/75 leading-relaxed font-light">
                 Trigonometric bearing accurately computed from your latitude and longitude to the Holy Kaaba in Makkah.
               </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold">
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-gold group-hover:text-gold-light">
                 <span>Open Compass</span>
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -979,23 +991,23 @@ export default function App() {
         {/* ============================================================ */}
         {/* SECTION: WORLD PRAYER TIMINGS (GLOBAL PHOTOGRAPHY SHOWCASE) */}
         {/* ============================================================ */}
-        <section id="world-timings" className="py-24 px-4 sm:px-6 max-w-7xl mx-auto w-full">
+        <section id="world-timings" className="py-24 px-4 sm:px-6 max-w-7xl mx-auto w-full relative">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
             <div>
-              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/15 px-3.5 py-1 rounded-full border border-gold/30 shadow-xs">
                 GLOBAL PHOTOGRAPHIC SHOWCASE
               </span>
-              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory mt-4">
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory mt-4 tracking-tight">
                 Prayer Times Around the World
               </h2>
-              <p className="mt-2 text-ivory/70 text-sm sm:text-base font-light max-w-xl">
+              <p className="mt-2 text-[#EAE2D3]/80 text-sm sm:text-base font-light max-w-xl leading-relaxed">
                 Experience instantaneous prayer calculations across diverse IANA timezones and sacred architectural landmarks.
               </p>
             </div>
 
             <button
-              onClick={() => setCurrentView('dashboard')}
-              className="px-5 py-2.5 rounded-xl border border-gold/30 hover:bg-gold/10 text-gold text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 self-start md:self-auto"
+              onClick={() => handleDashboardEntry()}
+              className="px-5 py-2.5 rounded-xl border border-gold/40 hover:bg-gold/15 text-gold text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 self-start md:self-auto bg-forest-900/60 backdrop-blur-sm shadow-subtle hover:border-gold/70"
             >
               <span>Explore All 250+ Countries</span>
               <ArrowRight className="w-4 h-4" />
@@ -1021,7 +1033,7 @@ export default function App() {
               return (
                 <div
                   key={item.city}
-                  className="group relative h-80 sm:h-96 rounded-3xl overflow-hidden border border-white/15 hover:border-gold/60 shadow-elevated transition-all duration-500 flex flex-col justify-between p-6 sm:p-7"
+                  className="group relative h-80 sm:h-96 rounded-3xl overflow-hidden border border-white/20 hover:border-gold/75 shadow-elevated transition-all duration-500 flex flex-col justify-between p-6 sm:p-7 bg-forest-950"
                 >
                   {/* High-Resolution City/Landmark Background with Zoom on Hover */}
                   <img
@@ -1031,19 +1043,19 @@ export default function App() {
                     loading="lazy"
                   />
 
-                  {/* Cinematic Gradient Scrim Overlay for Crystal Readability */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-900/75 to-forest-900/30 group-hover:via-forest-900/65 transition-colors duration-500" />
+                  {/* Cinematic Gradient Scrim Overlay with Warm Sandstone Depth */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/75 to-forest-900/25 group-hover:via-forest-950/65 transition-colors duration-500" />
 
                   {/* Card Top: Country Flag, Country & Timezone Clock */}
                   <div className="relative z-10 flex items-start justify-between">
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-forest-900/80 backdrop-blur-md border border-white/15 text-xs">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-forest-950/85 backdrop-blur-md border border-[#EAE2D3]/20 text-xs shadow-md">
                       <span className="text-lg">{item.flag}</span>
                       <span className="text-ivory font-medium">{item.country}</span>
                     </div>
 
-                    <div className="px-3 py-1 rounded-xl bg-forest-900/85 backdrop-blur-md border border-gold/30 text-right">
+                    <div className="px-3 py-1 rounded-xl bg-forest-950/90 backdrop-blur-md border border-gold/40 text-right shadow-md">
                       <span className="text-xs text-gold font-mono font-bold block">{cityTimeStr}</span>
-                      <span className="text-[9px] text-sage tracking-widest uppercase block">Live Local</span>
+                      <span className="text-[9px] text-sage-light tracking-widest uppercase block">Live Local</span>
                     </div>
                   </div>
 
@@ -1057,20 +1069,10 @@ export default function App() {
                     </h3>
 
                     <div className="mt-4 pt-4 border-t border-white/15 flex items-center justify-between">
-                      <span className="text-xs text-ivory/60 font-mono">{item.timezone}</span>
+                      <span className="text-xs text-ivory/70 font-mono">{item.timezone}</span>
                       <button
-                        onClick={() => {
-                          setSelectedLocation({
-                            city: item.city,
-                            country: item.country,
-                            displayName: `${item.city}, ${item.country}`,
-                            coords: null,
-                            isCapitalNotice: false,
-                            representedCountry: item.country
-                          });
-                          setCurrentView('dashboard');
-                        }}
-                        className="px-4 py-2 rounded-xl bg-gold/90 hover:bg-gold text-forest text-xs font-bold transition-all flex items-center gap-1.5 shadow-gold-subtle group-hover:translate-x-0.5"
+                        onClick={() => handleDashboardEntry(item)}
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-gold to-[#D4AF37] hover:brightness-110 text-forest text-xs font-bold transition-all flex items-center gap-1.5 shadow-gold-subtle group-hover:translate-x-0.5"
                       >
                         <span>View Timings</span>
                         <ChevronRight className="w-3.5 h-3.5 text-forest" />
@@ -1084,82 +1086,82 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: PRECISION & FIQH METHODOLOGIES (EDITORIAL SPREAD) */}
+        {/* SECTION: PRECISION & FIQH METHODOLOGIES (WARM IVORY EDITORIAL) */}
         {/* ============================================================ */}
-        <section id="precision" className="py-24 px-4 sm:px-6 bg-forest-900 border-y border-white/10 relative overflow-hidden">
+        <section id="precision" className="py-24 px-4 sm:px-6 bg-[#F5F1E8] border-y border-[#EAE2D3] relative overflow-hidden text-[#123B2E]">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: High-Resolution Photographic Showcase (Astrolabe & Geometry) */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-md aspect-[4/5] rounded-[2.5rem] overflow-hidden border-2 border-gold/30 shadow-elevated group">
+              <div className="relative w-full max-w-md aspect-[4/5] rounded-[2.5rem] overflow-hidden border-2 border-[#B88B45]/40 shadow-2xl group bg-[#EAE2D3]">
                 <img
                   src="/assets/precision-astrolabe.jpg"
                   alt="Traditional Islamic brass astrolabe on an observatory parapet overlooking the solar horizon at sunset"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-900/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#123B2E]/95 via-[#123B2E]/40 to-transparent" />
 
                 {/* Floating Architectural Badge */}
-                <div className="absolute bottom-6 left-6 right-6 p-5 rounded-2xl bg-forest-900/90 backdrop-blur-md border border-gold/30 text-ivory">
+                <div className="absolute bottom-6 left-6 right-6 p-5 rounded-2xl bg-[#123B2E]/95 backdrop-blur-md border border-[#B88B45]/40 text-ivory shadow-xl">
                   <div className="flex items-center gap-2 text-gold text-xs font-bold tracking-widest uppercase mb-1">
                     <Compass className="w-3.5 h-3.5" />
                     <span>CELESTIAL TRIGONOMETRY</span>
                   </div>
                   <h4 className="text-lg font-serif font-bold text-ivory">Solar Horizon Calculations</h4>
-                  <p className="text-xs text-ivory/75 mt-1 leading-relaxed">
+                  <p className="text-xs text-[#EAE2D3]/85 mt-1 leading-relaxed">
                     Centuries of Islamic astronomical scholarship calculate twilight angles (18° & 19.5°) and seasonal shadow projections.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Explanatory Content */}
+            {/* Right Column: Explanatory Content in Deep Emerald & Sage */}
             <div className="lg:col-span-7 space-y-6">
-              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+              <span className="text-xs font-bold tracking-widest uppercase text-[#B88B45] bg-[#B88B45]/15 px-3.5 py-1 rounded-full border border-[#B88B45]/30">
                 ASTRONOMICAL SCIENCE & FIQH
               </span>
-              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory leading-tight">
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#123B2E] leading-tight tracking-tight">
                 Harmonizing Celestial Mechanics with Sacred Jurisprudence
               </h2>
-              <p className="text-ivory/80 text-base leading-relaxed font-light">
-                Unlike generic prayer clocks that confuse solar angle conventions with shadow-ratio rulings, Meeqat.io treats <strong>Calculation Methodologies</strong> and <strong>Asr Juristic Schools</strong> as strictly independent, mathematically validated parameters.
+              <p className="text-[#52645B] text-base leading-relaxed font-normal">
+                Unlike generic prayer clocks that confuse solar angle conventions with shadow-ratio rulings, Meeqat.io treats <strong className="text-[#123B2E] font-semibold">Calculation Methodologies</strong> and <strong className="text-[#123B2E] font-semibold">Asr Juristic Schools</strong> as strictly independent, mathematically validated parameters.
               </p>
 
               <div className="space-y-4 pt-2">
-                <div className="p-5 rounded-2xl bg-forest-800/80 border border-white/10 hover:border-gold/30 transition-all">
-                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
+                <div className="p-5 rounded-2xl bg-[#EAE2D3]/75 border border-[#D5C9B3] hover:border-[#B88B45]/60 transition-all shadow-sm">
+                  <div className="flex items-center gap-2.5 text-[#B88B45] font-bold text-sm">
                     <SlidersHorizontal className="w-4 h-4" />
-                    <span>5 International Solar Conventions</span>
+                    <span className="text-[#123B2E]">5 International Solar Conventions</span>
                   </div>
-                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
+                  <p className="text-xs text-[#52645B] mt-1.5 leading-relaxed font-normal">
                     Umm al-Qura University (Makkah), University of Karachi, ISNA (North America), Muslim World League (MWL), and Egyptian General Authority of Survey.
                   </p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-forest-800/80 border border-white/10 hover:border-gold/30 transition-all">
-                  <div className="flex items-center gap-2.5 text-gold font-semibold text-sm">
+                <div className="p-5 rounded-2xl bg-[#EAE2D3]/75 border border-[#D5C9B3] hover:border-[#B88B45]/60 transition-all shadow-sm">
+                  <div className="flex items-center gap-2.5 text-[#B88B45] font-bold text-sm">
                     <Scale className="w-4 h-4" />
-                    <span>Independent Asr Shadow Rules</span>
+                    <span className="text-[#123B2E]">Independent Asr Shadow Rules</span>
                   </div>
-                  <p className="text-xs text-ivory/70 mt-1 leading-relaxed">
+                  <p className="text-xs text-[#52645B] mt-1.5 leading-relaxed font-normal">
                     Toggle freely between Shafi/Maliki/Hanbali standard (1x shadow length) and Hanafi ruling (2x shadow length) with real-time recalculation.
                   </p>
                 </div>
 
                 {/* 5-Prayer Astronomical Cycle Mini Widget */}
-                <div className="p-5 rounded-2xl bg-forest-800/50 border border-gold/20">
-                  <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
-                    <span className="text-xs font-bold text-gold uppercase tracking-wider">FIVE APPOINTED INTERVALS</span>
-                    <span className="text-[10px] font-mono text-sage">Aladhan v1 Core</span>
+                <div className="p-5 rounded-2xl bg-[#EAE2D3]/90 border border-[#B88B45]/30 shadow-sm">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#D5C9B3] mb-3">
+                    <span className="text-xs font-bold text-[#B88B45] uppercase tracking-wider">FIVE APPOINTED INTERVALS</span>
+                    <span className="text-[10px] font-mono text-[#52645B] font-semibold">Aladhan v1 Core</span>
                   </div>
                   <div className="grid grid-cols-5 gap-2 text-center">
                     {PRAYER_DETAILS.map(p => {
                       const IconComp = p.icon;
                       return (
-                        <div key={p.key} className="p-2.5 rounded-xl bg-forest-900/70 border border-white/5 flex flex-col items-center">
-                          <IconComp className="w-4 h-4 text-gold mb-1" />
-                          <span className="text-xs font-bold text-ivory">{p.name}</span>
-                          <span className="text-[10px] text-sage mt-0.5">{p.arabic}</span>
+                        <div key={p.key} className="p-2.5 rounded-xl bg-[#F5F1E8] border border-[#D5C9B3] flex flex-col items-center shadow-xs">
+                          <IconComp className="w-4 h-4 text-[#B88B45] mb-1" />
+                          <span className="text-xs font-bold text-[#123B2E]">{p.name}</span>
+                          <span className="text-[10px] text-[#52645B] mt-0.5 font-serif">{p.arabic}</span>
                         </div>
                       );
                     })}
@@ -1188,7 +1190,7 @@ export default function App() {
                 <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-900/60 to-forest-900/30" />
 
                 {/* Compass & Bearing Glass Card Overlay */}
-                <div className="absolute inset-0 p-6 flex flex-col justify-between items-center text-center relative z-10">
+                <div className="absolute inset-0 p-6 flex flex-col justify-between items-center text-center z-10">
                   <div className="mt-2">
                     <span className="text-[11px] uppercase tracking-widest font-bold text-gold px-3 py-1 rounded-full bg-forest-900/80 backdrop-blur-md border border-gold/30 inline-block">
                       Sacred Orientation
@@ -1248,65 +1250,77 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: DAILY DUAS & SACRED REMINDERS (EDITORIAL SANCTUARY) */}
+        {/* SECTION: DAILY DUAS & SACRED REMINDERS (WARM IVORY SANCTUARY) */}
         {/* ============================================================ */}
-        <section id="duas" className="py-24 px-4 sm:px-6 bg-forest-900 border-t border-white/10 relative overflow-hidden">
-          <div className="max-w-7xl mx-auto">
+        <section
+          id="duas"
+          style={{ backgroundColor: '#F7F5EE' }}
+          className="py-24 px-4 sm:px-6 bg-[#F7F5EE] border-t border-[#C6A15B]/25 relative overflow-hidden text-[#09291F]"
+        >
+          {/* Subtle Ambient Islamic Geometric & Warm Atmospheric Glow */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_#FAF8F2_0%,transparent_70%)] pointer-events-none opacity-90" />
+          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[650px] h-[300px] bg-[#C6A15B]/6 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="max-w-7xl mx-auto relative z-10">
             {/* Illuminated Quran Banner */}
-            <div className="relative rounded-3xl overflow-hidden mb-16 border border-gold/30 shadow-elevated">
+            <div className="relative rounded-3xl overflow-hidden mb-16 border-2 border-[#C6A15B]/40 shadow-[0_15px_35px_-10px_rgba(9,41,31,0.22)]">
               <img
                 src="/assets/duas-quran.jpg"
                 alt="Holy Quran Manuscript with Gold Leaf Calligraphy"
                 className="w-full h-56 sm:h-72 object-cover object-center filter brightness-90"
                 loading="lazy"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-forest-950 via-forest-900/80 to-transparent flex flex-col justify-center p-6 sm:p-12">
-                <span className="text-xs font-bold tracking-widest uppercase text-gold mb-2 block">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#09291F]/95 via-[#09291F]/80 to-transparent flex flex-col justify-center p-6 sm:p-12">
+                <span className="text-xs font-bold tracking-widest uppercase text-[#C6A15B] mb-2 block">
                   SACRED INVOCATION
                 </span>
                 <h3 className="text-2xl sm:text-4xl font-serif font-bold text-ivory max-w-xl leading-tight">
                   "And your Lord says: Call upon Me, I will respond to you."
                 </h3>
-                <p className="text-xs sm:text-sm text-sage mt-2 font-sans tracking-wide">
+                <p className="text-xs sm:text-sm text-[#EAE2D3]/90 mt-2 font-sans tracking-wide">
                   — Surah Ghafir (40:60)
                 </p>
               </div>
             </div>
 
             <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="text-xs font-bold tracking-widest uppercase text-gold bg-gold/10 px-3.5 py-1 rounded-full border border-gold/25">
+              <span className="text-xs font-bold tracking-widest uppercase text-[#C6A15B] bg-[#C6A15B]/15 px-3.5 py-1 rounded-full border border-[#C6A15B]/30 shadow-xs">
                 SPIRITUAL MINDFULNESS
               </span>
-              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-ivory mt-4">
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#09291F] mt-4 tracking-tight">
                 Authentic Daily Duas
               </h2>
-              <p className="mt-2 text-ivory/70 text-sm sm:text-base font-light">
+              <p className="mt-2 text-[#52645B] text-sm sm:text-base font-normal max-w-xl mx-auto leading-relaxed">
                 Elevate your daily routine with curated prophetic supplications presented with clear Arabic script and translation.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* 3 Premium Emerald Glassmorphic Cards (Hero Design Language) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 items-stretch">
               {CURATED_DUAS.map((dua, idx) => (
                 <div
                   key={idx}
-                  className="p-8 rounded-3xl bg-forest-800/80 border border-white/10 hover:border-gold/40 shadow-subtle flex flex-col justify-between transition-all duration-300 hover:-translate-y-1"
+                  className="p-8 sm:p-9 rounded-3xl bg-gradient-to-b from-forest-900/90 via-forest-950/95 to-[#051811]/95 backdrop-blur-xl border border-gold/30 hover:border-gold/75 shadow-[0_15px_35px_-10px_rgba(9,41,31,0.4),0_0_20px_rgba(198,161,91,0.08)] hover:shadow-[0_25px_50px_-12px_rgba(9,41,31,0.6),0_0_30px_rgba(198,161,91,0.2)] flex flex-col justify-between h-full transition-all duration-300 hover:-translate-y-1.5 group relative overflow-hidden before:absolute before:top-0 before:left-0 before:right-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-gold/60 before:to-transparent"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="text-[11px] font-bold text-gold uppercase tracking-wider">
+                    <div className="flex items-start justify-between gap-3 mb-5">
+                      <span className="text-xs font-bold text-gold uppercase tracking-wider leading-snug group-hover:text-gold-light transition-colors">
                         {dua.title}
                       </span>
-                      <span className="text-[10px] text-sage px-2.5 py-0.5 rounded-full bg-forest-900 border border-white/10">
+                      <span className="text-[10px] text-forest font-bold px-3 py-1 rounded-full bg-gold/90 border border-gold/50 shadow-xs whitespace-nowrap shrink-0 tracking-wider uppercase">
                         {dua.category}
                       </span>
                     </div>
-                    <p className="text-xl text-right font-serif font-bold text-ivory leading-loose mb-5">
+                    <p className="text-xl sm:text-2xl text-right font-serif font-bold text-ivory leading-loose my-6 tracking-wide drop-shadow-sm">
                       {dua.arabic}
                     </p>
                   </div>
-                  <p className="text-xs text-ivory/75 font-light leading-relaxed pt-4 border-t border-white/10">
-                    "{dua.translation}"
-                  </p>
+                  <div className="pt-5 border-t border-gold/20 relative mt-auto">
+                    <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 border border-gold/50 bg-forest-950" />
+                    <p className="text-xs sm:text-sm text-ivory/80 font-light leading-relaxed pt-1">
+                      "{dua.translation}"
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1314,9 +1328,9 @@ export default function App() {
             <div className="mt-12 text-center">
               <button
                 onClick={() => setIsDuaModalOpen(true)}
-                className="px-7 py-3.5 rounded-xl border border-gold/30 hover:bg-gold/10 text-gold text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 shadow-subtle"
+                className="px-7 py-3.5 rounded-2xl border border-[#C6A15B]/40 hover:border-[#C6A15B]/80 text-[#09291F] text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2.5 shadow-[0_4px_20px_-4px_rgba(9,41,31,0.1)] hover:shadow-[0_8px_25px_-4px_rgba(9,41,31,0.2)] hover:-translate-y-0.5 bg-white hover:bg-[#FAF8F2] active:scale-[0.99]"
               >
-                <BookOpen className="w-4 h-4" />
+                <BookOpen className="w-4 h-4 text-[#C6A15B]" />
                 <span>View Full Duas Library</span>
               </button>
             </div>
@@ -1324,45 +1338,45 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* SECTION: ABOUT MEEQAT (EDITORIAL ARCHITECTURAL MAGAZINE) */}
+        {/* SECTION: ABOUT MEEQAT (WARM SANDSTONE ARCHITECTURAL MAGAZINE) */}
         {/* ============================================================ */}
-        <section id="about" className="bg-ivory text-forest py-24 px-4 sm:px-6 relative">
+        <section id="about" className="bg-[#EAE2D3] text-[#123B2E] py-24 px-4 sm:px-6 relative border-t border-[#D5C9B3]">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left: Vision Text */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-forest/10 border border-forest/20 text-forest text-xs font-bold w-fit">
-                <Award className="w-4 h-4 text-gold-dark" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#123B2E]/10 border border-[#123B2E]/20 text-[#123B2E] text-xs font-bold w-fit">
+                <Award className="w-4 h-4 text-[#B88B45]" />
                 <span>ORGANIZATION & VISION</span>
               </div>
 
-              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-forest tracking-tight leading-tight">
+              <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#123B2E] tracking-tight leading-tight">
                 Designed for the Modern <br />
-                <span className="text-emeraldDark">Global Muslim Community</span>
+                <span className="text-[#0E4738]">Global Muslim Community</span>
               </h2>
 
-              <p className="text-forest/80 text-base sm:text-lg leading-relaxed font-normal">
+              <p className="text-[#2C3E35] text-base sm:text-lg leading-relaxed font-normal">
                 Developed under <strong>QuantumLogicsLabs</strong> by <strong>@Azka786-ui</strong>, Meeqat.io was built to deliver enterprise-grade performance and exquisite aesthetic beauty for a sacred daily practice.
               </p>
 
-              <div className="grid grid-cols-3 gap-6 pt-6 border-t border-forest/15 text-center">
+              <div className="grid grid-cols-3 gap-6 pt-6 border-t border-[#D5C9B3] text-center">
                 <div>
-                  <div className="text-3xl sm:text-4xl font-extrabold text-forest font-serif">250+</div>
-                  <div className="text-xs text-forest/70 font-medium mt-1">Countries Supported</div>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-[#123B2E] font-serif">250+</div>
+                  <div className="text-xs text-[#52645B] font-semibold mt-1">Countries Supported</div>
                 </div>
                 <div>
-                  <div className="text-3xl sm:text-4xl font-extrabold text-forest font-serif">5</div>
-                  <div className="text-xs text-forest/70 font-medium mt-1">Fiqhi Standards</div>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-[#123B2E] font-serif">5</div>
+                  <div className="text-xs text-[#52645B] font-semibold mt-1">Fiqhi Standards</div>
                 </div>
                 <div>
-                  <div className="text-3xl sm:text-4xl font-extrabold text-forest font-serif">100%</div>
-                  <div className="text-xs text-forest/70 font-medium mt-1">Open & Free</div>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-[#123B2E] font-serif">100%</div>
+                  <div className="text-xs text-[#52645B] font-semibold mt-1">Open & Free</div>
                 </div>
               </div>
 
               <div className="pt-4 flex items-center gap-4">
                 <button
-                  onClick={() => setCurrentView('dashboard')}
-                  className="px-7 py-3.5 rounded-2xl bg-forest hover:bg-forest-700 text-ivory font-bold text-sm tracking-wide shadow-elevated transition-all flex items-center gap-2"
+                  onClick={() => handleDashboardEntry()}
+                  className="px-7 py-3.5 rounded-2xl bg-[#123B2E] hover:bg-[#0E2F25] text-[#F5F1E8] font-bold text-sm tracking-wide shadow-elevated transition-all flex items-center gap-2"
                 >
                   <span>Open Live App</span>
                   <ArrowRight className="w-4 h-4 text-gold" />
@@ -1372,16 +1386,16 @@ export default function App() {
 
             {/* Right: Architectural Photographic Frame */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-md aspect-[3/4] rounded-[2.5rem] overflow-hidden border-2 border-forest/20 shadow-2xl group">
+              <div className="relative w-full max-w-md aspect-[3/4] rounded-[2.5rem] overflow-hidden border-2 border-[#123B2E]/25 shadow-2xl group bg-[#D5C9B3]">
                 <img
                   src="/assets/about-arches.jpg"
                   alt="Classical Islamic Arches with Natural Light and Shadow"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-900/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-900/50 to-forest-950/80" />
 
-                <div className="absolute inset-0 p-8 flex flex-col justify-between text-ivory relative z-10">
+                <div className="absolute inset-0 p-8 flex flex-col justify-between text-ivory z-10">
                   <div className="mt-2">
                     <div className="w-12 h-12 rounded-2xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold mb-3">
                       <Compass className="w-6 h-6 stroke-[2.2]" />
@@ -1394,7 +1408,7 @@ export default function App() {
                     <p className="font-serif italic text-base text-gold">
                       "Indeed, prayer has been decreed upon the believers at specified times."
                     </p>
-                    <p className="text-xs text-ivory/60 font-sans tracking-wide">— Surah An-Nisa (4:103)</p>
+                    <p className="text-xs text-ivory/70 font-sans tracking-wide">— Surah An-Nisa (4:103)</p>
                   </div>
                 </div>
               </div>
@@ -1403,139 +1417,65 @@ export default function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* FOOTER */}
+        {/* FOOTER: LUXURY EMERALD ARCHITECTURAL SANCTUARY */}
         {/* ============================================================ */}
-        <footer className="w-full border-t border-white/10 py-10 bg-forest-900 text-ivory/60 text-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-gold text-forest flex items-center justify-center font-bold">
-                <Compass className="w-4 h-4" />
+        <footer className="w-full relative bg-gradient-to-b from-[#09291F] via-[#061C15] to-[#04140F] text-ivory border-t border-gold/30 overflow-hidden">
+          {/* Subtle Atmospheric Top Light Flare & Islamic Radial Glow */}
+          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[800px] h-[250px] bg-emeraldDark/20 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 relative z-10">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-8 pb-10 border-b border-white/10">
+              {/* Brand & Identity */}
+              <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold to-[#A37B34] text-forest flex items-center justify-center font-bold shadow-lg shadow-gold/25">
+                  <Compass className="w-6 h-6 text-forest" />
+                </div>
+                <div>
+                  <div className="flex items-center justify-center sm:justify-start gap-2.5">
+                    <span className="font-serif font-bold text-ivory text-2xl tracking-tight">Meeqat.io</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-gold px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/30">
+                      Hackathon Edition
+                    </span>
+                  </div>
+                  <p className="text-xs text-ivory/60 mt-1 font-light">
+                    Luxury Islamic Technology Experience & Celestial Salah Mechanics
+                  </p>
+                </div>
               </div>
-              <span className="font-serif font-bold text-ivory text-base">Meeqat.io</span>
-              <span>• Luxury Islamic Technology Experience</span>
+
+              {/* Attribution: QuantumLogicsLabs & Azka Muqadus */}
+              <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 text-center sm:text-right">
+                <div className="text-xs sm:text-sm text-ivory/80">
+                  <span className="text-ivory/60">A Project by </span>
+                  <span className="text-gold font-semibold tracking-wide">QuantumLogicsLabs</span>
+                </div>
+                <div className="h-4 w-[1px] bg-white/20 hidden sm:block" />
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-900/80 border border-gold/30 text-xs sm:text-sm text-ivory shadow-subtle">
+                  <span className="text-ivory/60">Developed by</span>
+                  <strong className="text-gold font-semibold tracking-wide">Azka Muqadus</strong>
+                </div>
+              </div>
             </div>
 
-            <p className="text-center md:text-right">
-              Crafted by <strong>@Azka786-ui</strong> under <strong>QuantumLogicsLabs</strong> • Powered by Aladhan, REST Countries & OpenStreetMap Photon APIs
-            </p>
+            {/* Bottom Row: Copyright & Dashboard Navigation */}
+            <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/60">
+              <p className="tracking-wide text-center sm:text-left">
+                © 2026 Meeqat.io. All rights reserved.
+              </p>
 
-            <button
-              onClick={() => setCurrentView('dashboard')}
-              className="text-gold hover:underline font-semibold"
-            >
-              Go to Dashboard →
-            </button>
+              <div className="flex items-center gap-6">
+                <button
+                  onClick={() => handleDashboardEntry()}
+                  className="text-gold hover:text-gold-light hover:underline font-semibold transition-colors flex items-center gap-1.5 group text-xs sm:text-sm"
+                >
+                  <span>Go to Dashboard</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </button>
+              </div>
+            </div>
           </div>
         </footer>
-
-        {/* ============================================================ */}
-        {/* REDESIGNED SIGN-IN MODAL: LUXURY SPLIT-SCREEN LAYOUT */}
-        {/* ============================================================ */}
-        {isSignInModalOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-900/80 backdrop-blur-md animate-fade-in"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setIsSignInModalOpen(false);
-            }}
-          >
-            <div className="w-full max-w-3xl rounded-[2rem] bg-forest-900 border border-gold/30 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 relative text-ivory">
-              {/* Close Button */}
-              <button
-                onClick={() => setIsSignInModalOpen(false)}
-                className="absolute top-4 right-4 z-20 p-2 rounded-full text-ivory/70 hover:text-white hover:bg-white/10 transition-colors"
-                aria-label="Close sign in modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              {/* Left Side: Architectural Imagery & Sacred Reminder */}
-              <div className="hidden md:flex md:col-span-5 relative flex-col justify-between p-8 bg-cover bg-center overflow-hidden"
-                style={{
-                  backgroundImage: `url('/assets/about-arches.jpg')`
-                }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-t from-forest-900 via-forest/80 to-forest-900/90 -z-10" />
-                <div>
-                  <div className="w-10 h-10 rounded-xl bg-gold text-forest flex items-center justify-center mb-4">
-                    <Compass className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-2xl font-serif font-bold text-ivory">Meeqat.io</h3>
-                  <p className="text-xs text-gold mt-0.5">Spiritual Precision</p>
-                </div>
-
-                <div className="py-4 border-t border-white/15">
-                  <p className="text-xs text-ivory/85 italic font-serif leading-relaxed">
-                    "Establish prayer at the decline of the sun until the darkness of the night."
-                  </p>
-                  <p className="text-[10px] text-sage-light mt-1.5 font-sans">— Surah Al-Isra (17:78)</p>
-                </div>
-              </div>
-
-              {/* Right Side: Clean Sign-In Form */}
-              <div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center bg-forest-800/90">
-                <div className="mb-6">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/10 text-gold text-xs font-semibold mb-2">
-                    <User className="w-3.5 h-3.5" />
-                    <span>PERSONALIZED ACCESS</span>
-                  </div>
-                  <h3 className="text-2xl sm:text-3xl font-serif font-bold text-ivory">Welcome In</h3>
-                  <p className="text-xs text-ivory/70 mt-1">
-                    Enter your name for personalized greetings across your prayer dashboard.
-                  </p>
-                </div>
-
-                <form onSubmit={handleSignInSubmit} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-gold uppercase tracking-wider mb-1.5">
-                      Your Name
-                    </label>
-                    <input
-                      type="text"
-                      value={inputName}
-                      onChange={(e) => setInputName(e.target.value)}
-                      placeholder="e.g., Tariq or Aisha"
-                      className="w-full px-4 py-3 rounded-xl bg-forest-900 border border-white/15 text-ivory placeholder-ivory/40 text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gold uppercase tracking-wider mb-1.5">
-                      Email Address <span className="text-ivory/40 font-normal lowercase">(optional)</span>
-                    </label>
-                    <input
-                      type="email"
-                      value={inputEmail}
-                      onChange={(e) => setInputEmail(e.target.value)}
-                      placeholder="you@domain.com"
-                      className="w-full px-4 py-3 rounded-xl bg-forest-900 border border-white/15 text-ivory placeholder-ivory/40 text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 rounded-xl bg-gold hover:bg-gold-light text-forest font-bold text-sm tracking-wide shadow-gold-subtle transition-all active:scale-98 mt-2"
-                  >
-                    Enter Dashboard
-                  </button>
-
-                  <div className="relative flex py-2 items-center">
-                    <div className="flex-grow border-t border-white/10"></div>
-                    <span className="flex-shrink mx-3 text-[11px] text-ivory/40 uppercase tracking-widest">Or</span>
-                    <div className="flex-grow border-t border-white/10"></div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleContinueAsGuest}
-                    className="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-ivory text-xs sm:text-sm font-semibold transition-all"
-                  >
-                    Continue as Guest
-                  </button>
-                </form>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* QIBLA MODAL */}
         {isQiblaModalOpen && (
@@ -1567,7 +1507,7 @@ export default function App() {
                 <div className="absolute bottom-2 text-xs font-bold text-ivory/40">S</div>
                 <div className="absolute left-2 text-xs font-bold text-ivory/40">W</div>
                 <div className="absolute right-2 text-xs font-bold text-ivory/40">E</div>
-                
+
                 <div
                   className="w-1 h-36 bg-transparent relative flex flex-col justify-between items-center transition-transform duration-700 ease-out"
                   style={{ transform: `rotate(${qiblaAngle}deg)` }}
@@ -1586,7 +1526,7 @@ export default function App() {
               <button
                 onClick={() => {
                   setIsQiblaModalOpen(false);
-                  setCurrentView('dashboard');
+                  handleDashboardEntry();
                 }}
                 className="mt-6 w-full py-3 rounded-xl bg-gold text-forest font-bold text-sm"
               >
@@ -1664,7 +1604,7 @@ export default function App() {
         {/* 1. TOP DASHBOARD NAVBAR */}
         <header className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-forest/10">
           {/* Logo Badge & Navigation */}
-          <div className="flex items-center gap-3.5 group cursor-pointer" onClick={() => setCurrentView('landing')}>
+          <div className="flex items-center gap-3.5 group cursor-pointer" onClick={handleBackToHome}>
             <div className="w-12 h-12 rounded-2xl bg-forest text-gold flex items-center justify-center shadow-subtle group-hover:scale-105 transition-transform">
               <Compass className="w-6 h-6 stroke-[2.2]" />
             </div>
@@ -1678,23 +1618,16 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs font-medium text-forest/70 tracking-wide">
-                {user.isLoggedIn ? (
-                  <span className="text-emeraldDark font-semibold flex items-center gap-1">
-                    <Heart className="w-3 h-3 fill-emeraldDark text-emeraldDark inline" />
-                    Assalamu Alaikum, {user.name}
-                  </span>
-                ) : (
-                  'Global Islamic Prayer Engine'
-                )}
+                Global Islamic Prayer Engine
               </p>
             </div>
           </div>
 
-          {/* Action Tools: Back to Home, My Location, Fiqhi Method, Asr School, Qibla & Share */}
+          {/* Action Tools: Back to Home, My Location, Fiqhi Method, Asr School & Qibla */}
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-end">
             {/* Back to Home Button */}
             <button
-              onClick={() => setCurrentView('landing')}
+              onClick={handleBackToHome}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-ivory-50 border border-forest/15 text-forest text-xs sm:text-sm font-semibold shadow-subtle transition-all"
               title="Return to Landing Page"
             >
@@ -1764,15 +1697,6 @@ export default function App() {
                 </select>
               </div>
             </div>
-
-            {/* Share link button */}
-            <button
-              onClick={handleShare}
-              className="p-2.5 rounded-xl bg-white hover:bg-ivory-50 border border-forest/15 text-forest shadow-subtle transition-all"
-              title="Share Meeqat.io"
-            >
-              {isCopied ? <Check className="w-4 h-4 text-emeraldDark" /> : <Share2 className="w-4 h-4" />}
-            </button>
           </div>
         </header>
 
@@ -2005,7 +1929,7 @@ export default function App() {
                 {loading && <RefreshCw className="w-4 h-4 animate-spin text-forest" />}
               </h2>
               <p className="text-xs text-forest/60">
-                Astronomically calculated via Aladhan API • Asr school: <strong>{school === 1 ? 'Hanafi' : 'Shafi / Standard'}</strong>
+                Astronomically calculated • Asr school: <strong>{school === 1 ? 'Hanafi' : 'Shafi / Standard'}</strong>
               </p>
             </div>
           </div>
@@ -2021,11 +1945,10 @@ export default function App() {
               return (
                 <div
                   key={prayer.key}
-                  className={`relative rounded-3xl p-5 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${
-                    isNext
+                  className={`relative rounded-3xl p-5 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between ${isNext
                       ? 'bg-white border-2 border-forest shadow-elevated ring-2 ring-forest/10'
                       : 'bg-white border border-forest/15 hover:border-forest/30 shadow-subtle'
-                  }`}
+                    }`}
                 >
                   {/* Top-right Upcoming Badge */}
                   {isNext && (
@@ -2050,11 +1973,10 @@ export default function App() {
                       </span>
                     </div>
 
-                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
-                      isNext
+                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${isNext
                         ? 'bg-forest text-gold shadow-subtle'
                         : 'bg-ivory text-forest/70 group-hover:text-forest'
-                    }`}>
+                      }`}>
                       <IconComponent className="w-5 h-5" />
                     </div>
                   </div>
@@ -2065,14 +1987,12 @@ export default function App() {
                       <div className="h-8 bg-ivory animate-pulse rounded-lg w-28" />
                     ) : (
                       <div className="flex items-baseline gap-1.5">
-                        <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-                          isNext ? 'text-forest' : 'text-forest'
-                        }`}>
+                        <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${isNext ? 'text-forest' : 'text-forest'
+                          }`}>
                           {formattedTime.split(' ')[0]}
                         </span>
-                        <span className={`text-xs font-bold uppercase ${
-                          isNext ? 'text-gold-dark' : 'text-forest/60'
-                        }`}>
+                        <span className={`text-xs font-bold uppercase ${isNext ? 'text-gold-dark' : 'text-forest/60'
+                          }`}>
                           {formattedTime.split(' ')[1]}
                         </span>
                       </div>
@@ -2128,11 +2048,10 @@ export default function App() {
                   key={item.city}
                   type="button"
                   onClick={() => handleSelectSuggestion(item)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-subtle active:scale-95 ${
-                    isActive
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-subtle active:scale-95 ${isActive
                       ? 'bg-forest text-gold shadow-elevated'
                       : 'bg-ivory border border-forest/15 text-forest hover:border-forest/40'
-                  }`}
+                    }`}
                 >
                   <span>{item.flag}</span>
                   <span>{item.city}</span>
@@ -2147,7 +2066,7 @@ export default function App() {
       {/* FOOTER */}
       <footer className="w-full border-t border-forest/15 py-6 mt-6 bg-white text-xs text-forest/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('landing')}>
+          <div className="flex items-center gap-2 cursor-pointer" onClick={handleBackToHome}>
             <div className="w-6 h-6 rounded-lg bg-forest text-gold flex items-center justify-center">
               <Compass className="w-3.5 h-3.5" />
             </div>
@@ -2162,14 +2081,10 @@ export default function App() {
             <button onClick={() => setIsDuaModalOpen(true)} className="hover:text-forest font-medium">
               Daily Duas
             </button>
-            <button onClick={() => setCurrentView('landing')} className="hover:text-forest font-medium">
+            <button onClick={handleBackToHome} className="hover:text-forest font-medium">
               Landing Page
             </button>
           </div>
-
-          <p className="text-center sm:text-right">
-            Calculated via Aladhan, REST Countries & OpenStreetMap Photon APIs
-          </p>
         </div>
       </footer>
 
@@ -2203,7 +2118,7 @@ export default function App() {
               <div className="absolute bottom-2 text-xs font-bold text-ivory/40">S</div>
               <div className="absolute left-2 text-xs font-bold text-ivory/40">W</div>
               <div className="absolute right-2 text-xs font-bold text-ivory/40">E</div>
-              
+
               <div
                 className="w-1 h-36 bg-transparent relative flex flex-col justify-between items-center transition-transform duration-700 ease-out"
                 style={{ transform: `rotate(${qiblaAngle}deg)` }}
